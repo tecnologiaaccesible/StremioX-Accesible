@@ -13,6 +13,12 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           persist-credentials: false
+      - name: Obtener NodeMobile, servidor y fuentes con verificación SHA-256
+        run: |
+          set -euo pipefail
+          mkdir -p app/Resources
+          STREMIO_SERVER_VERSION=4.21.0 bash scripts/fetch-server-deps.sh
+          echo "82175d7982bce864df071df93b4b3d567a401e65881a8ac579d7db0ce71dafd7  app/Resources/server.js" | shasum -a 256 -c -
       - name: Preparar herramientas
         run: |
           xcodebuild -version
@@ -25,22 +31,23 @@ jobs:
           SDKROOT="$(xcrun --sdk appletvos --show-sdk-path)" cargo +nightly build --locked -Z build-std=std,panic_abort --target aarch64-apple-tvos --release
           mkdir -p ../app/Vendor
           xcodebuild -create-xcframework -library target/aarch64-apple-tvos/release/libstremiox_core.a -headers include -output ../app/Vendor/StremioXCore.xcframework
-      - name: Compilar Lite y comprobar el contenido
+      - name: Compilar la versión completa y comprobar el contenido
         working-directory: app
         run: |
           set -euo pipefail
           xcodegen generate
-          xcodebuild -scheme StremioXTVLite -sdk appletvos -destination 'generic/platform=tvOS' -configuration Release -derivedDataPath "$RUNNER_TEMP/build" CODE_SIGNING_ALLOWED=NO build
+          xcodebuild -scheme StremioXTV -sdk appletvos -destination 'generic/platform=tvOS' -configuration Release -derivedDataPath "$RUNNER_TEMP/build" CODE_SIGNING_ALLOWED=NO build
           mkdir Payload
           cp -R "$RUNNER_TEMP"/build/Build/Products/Release-appletvos/*.app Payload/
-          test -z "$(find Payload -name server.js -o -iname 'NodeMobile*')"
-          ditto -c -k --keepParent Payload StremioX-Accesible-sin-firma.ipa
-          shasum -a 256 StremioX-Accesible-sin-firma.ipa > SHA256.txt
+          test -s Payload/*.app/Frameworks/NodeMobile.framework/NodeMobile
+          cmp Resources/server.js Payload/*.app/server.js
+          ditto -c -k --keepParent Payload StremioX-Accesible-Completa-sin-firma.ipa
+          shasum -a 256 StremioX-Accesible-Completa-sin-firma.ipa > SHA256.txt
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: tvOS-Lite
+          name: tvOS-Completa
           path: |
-            app/StremioX-Accesible-sin-firma.ipa
+            app/StremioX-Accesible-Completa-sin-firma.ipa
             app/SHA256.txt
             core/Cargo.lock
           retention-days: 7
