@@ -412,13 +412,29 @@ struct PosterCard: View {
         }
     }
 
+    private var spokenTitle: String {
+        let kind = ["movie": "Película", "series": "Serie"][type]
+        return [title, kind].compactMap { $0 }.joined(separator: ", ")
+    }
+
+    private var spokenProgress: String {
+        guard let progress, progress.isFinite, progress > 0 else { return "" }
+        return "\(Int((min(progress, 1) * 100).rounded())) % visto"
+    }
+
     @ViewBuilder private var cardLink: some View {
         if let directPlay {
             Button(action: directPlay) { cardLabel }
                 .buttonStyle(CardFocusStyle())
+                .accessibilityLabel(Text(verbatim: spokenTitle))
+                .accessibilityValue(Text(verbatim: spokenProgress))
+                .accessibilityHint(Text("Reanuda la reproducción"))
         } else {
             NavigationLink { DetailView(type: type, id: id) } label: { cardLabel }
                 .buttonStyle(CardFocusStyle())
+                .accessibilityLabel(Text(verbatim: spokenTitle))
+                .accessibilityValue(Text(verbatim: spokenProgress))
+                .accessibilityHint(Text("Abre la ficha"))
         }
     }
 
