@@ -1,4 +1,5 @@
-name: StremioX tvOS sin firma
+name: StremioX completa para Apple TV
+run-name: Generar IPA completo sin firma · ${{ github.ref_name }}
 on:
   workflow_dispatch:
   push:
