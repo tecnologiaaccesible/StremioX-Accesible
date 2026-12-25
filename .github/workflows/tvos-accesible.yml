@@ -1,5 +1,5 @@
 name: StremioX completa para Apple TV
-run-name: Generar IPA completo sin firma · ${{ github.ref_name }}
+run-name: TestFlight tvOS · ${{ github.ref_name }}
 on:
   workflow_dispatch:
   push:
@@ -8,9 +8,46 @@ permissions:
   contents: read
 jobs:
   tvos:
-    runs-on: macos-15-intel
+    if: github.ref == 'refs/heads/tvos-privacidad-voiceover'
+    environment: TestFlight
+    runs-on: macos-15
     timeout-minutes: 55
     steps:
+      - name: Validar credenciales y perfil sin mostrar valores
+        env:
+          PROFILE: ${{ secrets.BUILD_PROVISION_PROFILE_BASE64 }}
+          TEAM: ${{ secrets.TEAMID }}
+          P8: ${{ secrets.FASTLANE_KEY }}
+          KEY_ID: ${{ secrets.FASTLANE_KEY_ID }}
+          ISSUER: ${{ secrets.FASTLANE_ISSUER_ID }}
+          TOKEN: ${{ secrets.GH_PAT }}
+          PASSWORD: ${{ secrets.FASTLANE_MATCH_PASSWORD }}
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          umask 077
+          python3 - <<'PY'
+          import os,base64,plistlib,subprocess,datetime
+          e=os.environ
+          for k in ('PROFILE','TEAM','KEY_ID','ISSUER','TOKEN','PASSWORD'):
+              if not e.get(k): raise SystemExit('Falta '+k)
+          p=base64.b64decode(e['PROFILE'])
+          open('profile.mobileprovision','wb').write(p)
+          d=plistlib.loads(subprocess.check_output(['security','cms','-D','-i','profile.mobileprovision']))
+          assert e['TEAM']=='DF6PE3Y3DU' and e['TEAM'] in d['TeamIdentifier'], 'Equipo incorrecto'
+          assert d['Entitlements']['application-identifier']==e['TEAM']+'.com.ezkioga.stremiox.accesible', 'App ID incorrecto'
+          assert 'tvOS' in d['Platform'] and d['ExpirationDate']>datetime.datetime.utcnow(), 'Perfil no válido para tvOS'
+          assert not d.get('ProvisionedDevices') and not d['Entitlements'].get('get-task-allow')
+          import pathlib,uuid
+          u=str(uuid.UUID(d['UUID'])).upper()
+          dest=pathlib.Path.home()/'Library/Developer/Xcode/UserData/Provisioning Profiles'
+          dest.mkdir(parents=True,exist_ok=True)
+          (dest/(u+'.mobileprovision')).write_bytes(p)
+          with open(e['GITHUB_ENV'],'a') as f: print('PROFILE_UUID='+u,file=f)
+          if e.get('P8'):
+              subprocess.run(['openssl','pkey','-noout'],input=e['P8'].strip().encode(),check=True)
+          else: print('::warning::Falta FASTLANE_KEY para la subida')
+          PY
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           persist-credentials: false
@@ -32,23 +69,65 @@ jobs:
           SDKROOT="$(xcrun --sdk appletvos --show-sdk-path)" cargo +nightly build --locked -Z build-std=std,panic_abort --target aarch64-apple-tvos --release
           mkdir -p ../app/Vendor
           xcodebuild -create-xcframework -library target/aarch64-apple-tvos/release/libstremiox_core.a -headers include -output ../app/Vendor/StremioXCore.xcframework
-      - name: Compilar la versión completa y comprobar el contenido
+      - name: Preparar firma en llavero temporal
+        run: |
+          set -euo pipefail
+          command -v fastlane || brew install fastlane
+          cd "$RUNNER_TEMP"
+          mkdir fastlane
+          cat > fastlane/Fastfile <<'RUBY'
+          lane :certs do
+            setup_ci
+            match(type: "appstore", platform: "tvos", readonly: true,
+              app_identifier: "com.ezkioga.stremiox.accesible",
+              team_id: "DF6PE3Y3DU", skip_provisioning_profiles: true,
+              git_url: "https://github.com/tecnologiaaccesible/Match-Secrets.git",
+              git_branch: ENV.fetch("CERT_BRANCH"))
+          end
+          RUBY
+      - name: Importar certificado de distribución en modo de solo lectura
+        env:
+          GH_PAT: ${{ secrets.GH_PAT }}
+          MATCH_PASSWORD: ${{ secrets.FASTLANE_MATCH_PASSWORD }}
+          FASTLANE_SKIP_UPDATE_CHECK: "1"
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          export MATCH_GIT_BASIC_AUTHORIZATION="$(printf 'tecnologiaaccesible:%s' "$GH_PAT" | base64 | tr -d '\n')"
+          echo "::add-mask::$MATCH_GIT_BASIC_AUTHORIZATION"
+          export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=http.https://github.com/.extraheader GIT_CONFIG_VALUE_0="Authorization: Basic $MATCH_GIT_BASIC_AUTHORIZATION"
+          CERT_BRANCH=$(git ls-remote --symref https://github.com/tecnologiaaccesible/Match-Secrets.git HEAD | awk '/^ref:/ {sub("refs/heads/","",$2);print $2}')
+          unset GIT_CONFIG_COUNT GIT_CONFIG_KEY_0 GIT_CONFIG_VALUE_0 GH_PAT
+          export CERT_BRANCH
+          fastlane certs
+          security find-identity -v -p codesigning | grep -q 'Apple Distribution'
+      - name: Archivar y exportar StremioXTV
         working-directory: app
         run: |
           set -euo pipefail
+          sed -i '' '/^  StremioXTV:$/,/^  StremioXTVLite:$/s/PRODUCT_BUNDLE_IDENTIFIER: com.stremiox.tv$/PRODUCT_BUNDLE_IDENTIFIER: com.ezkioga.stremiox.accesible/' project.yml
           xcodegen generate
-          xcodebuild -scheme StremioXTV -sdk appletvos -destination 'generic/platform=tvOS' -configuration Release -derivedDataPath "$RUNNER_TEMP/build" CODE_SIGNING_ALLOWED=NO build
-          mkdir Payload
-          cp -R "$RUNNER_TEMP"/build/Build/Products/Release-appletvos/*.app Payload/
-          test -s Payload/*.app/Frameworks/NodeMobile.framework/NodeMobile
-          cmp Resources/server.js Payload/*.app/server.js
-          ditto -c -k --keepParent Payload StremioX-Accesible-Completa-sin-firma.ipa
-          shasum -a 256 StremioX-Accesible-Completa-sin-firma.ipa > SHA256.txt
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
-        with:
-          name: tvOS-Completa
-          path: |
-            app/StremioX-Accesible-Completa-sin-firma.ipa
-            app/SHA256.txt
-            core/Cargo.lock
-          retention-days: 7
+          xcodebuild -scheme StremioXTV -destination 'generic/platform=tvOS' -configuration Release -archivePath "$RUNNER_TEMP/App.xcarchive" CURRENT_PROJECT_VERSION="$GITHUB_RUN_NUMBER.$GITHUB_RUN_ATTEMPT" CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM=DF6PE3Y3DU CODE_SIGN_IDENTITY="Apple Distribution" CODE_SIGNING_REQUIRED=YES PROVISIONING_PROFILE_SPECIFIER="$PROFILE_UUID" archive
+          app=("$RUNNER_TEMP"/App.xcarchive/Products/Applications/*.app)
+          test -s "$app/Frameworks/NodeMobile.framework/NodeMobile"
+          cmp Resources/server.js "$app/server.js"
+          python3 - <<'PY'
+          import plistlib,os
+          plistlib.dump(dict(method='app-store-connect',signingStyle='manual',teamID='DF6PE3Y3DU',manageAppVersionAndBuildNumber=False,provisioningProfiles={'com.ezkioga.stremiox.accesible':os.environ['PROFILE_UUID']}),open('Export.plist','wb'))
+          PY
+          xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/App.xcarchive" -exportPath "$RUNNER_TEMP/export" -exportOptionsPlist Export.plist
+      - name: Subir a App Store Connect para TestFlight
+        env:
+          P8: ${{ secrets.FASTLANE_KEY }}
+          KEY_ID: ${{ secrets.FASTLANE_KEY_ID }}
+          ISSUER: ${{ secrets.FASTLANE_ISSUER_ID }}
+        run: |
+          set -euo pipefail
+          umask 077
+          cd "$RUNNER_TEMP/export"
+          mkdir private_keys
+          trap 'rm -f private_keys/AuthKey_*.p8' EXIT
+          [[ "$KEY_ID" =~ ^[A-Za-z0-9]+$ ]]
+          printf '%s\n' "${P8:?Falta FASTLANE_KEY}" > "private_keys/AuthKey_$KEY_ID.p8"
+          unset P8
+          xcrun altool --upload-app -f ./*.ipa -t tvos --apiKey "$KEY_ID" --apiIssuer "$ISSUER"
