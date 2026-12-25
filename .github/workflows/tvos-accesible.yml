@@ -40,10 +40,17 @@ jobs:
           assert not d.get('ProvisionedDevices') and not d['Entitlements'].get('get-task-allow')
           import pathlib,uuid
           u=str(uuid.UUID(d['UUID'])).upper()
-          dest=pathlib.Path.home()/'Library/Developer/Xcode/UserData/Provisioning Profiles'
-          dest.mkdir(parents=True,exist_ok=True)
-          (dest/(u+'.mobileprovision')).write_bytes(p)
-          with open(e['GITHUB_ENV'],'a') as f: print('PROFILE_UUID='+u,file=f)
+          name=d['Name']
+          assert name and not any(c in name for c in '\r\n')
+          print('::add-mask::'+name.replace('%','%25'))
+          print('::add-mask::'+u)
+          for folder in ('Developer/Xcode/UserData','MobileDevice'):
+              dest=pathlib.Path.home()/'Library'/folder/'Provisioning Profiles'
+              dest.mkdir(parents=True,exist_ok=True)
+              (dest/(u+'.mobileprovision')).write_bytes(p)
+          with open(e['GITHUB_ENV'],'a') as f:
+              print('PROFILE_UUID='+u,file=f)
+              print('PROFILE_NAME='+name,file=f)
           if e.get('P8'):
               subprocess.run(['openssl','pkey','-noout'],input=e['P8'].strip().encode(),check=True)
           else: print('::warning::Falta FASTLANE_KEY para la subida')
@@ -112,13 +119,13 @@ jobs:
           }' project.yml
           grep -q '^  StremioXTV:$' project.yml
           xcodegen generate
-          xcodebuild -scheme StremioXTV -destination 'generic/platform=tvOS' -configuration Release -archivePath "$RUNNER_TEMP/App.xcarchive" CURRENT_PROJECT_VERSION="$GITHUB_RUN_NUMBER.$GITHUB_RUN_ATTEMPT" CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM=DF6PE3Y3DU CODE_SIGN_IDENTITY="Apple Distribution" CODE_SIGNING_REQUIRED=YES PROVISIONING_PROFILE_SPECIFIER="$PROFILE_UUID" archive
+          xcodebuild -scheme StremioXTV -destination 'generic/platform=tvOS' -configuration Release -archivePath "$RUNNER_TEMP/App.xcarchive" CURRENT_PROJECT_VERSION="$GITHUB_RUN_NUMBER.$GITHUB_RUN_ATTEMPT" CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM=DF6PE3Y3DU CODE_SIGN_IDENTITY="Apple Distribution" CODE_SIGNING_REQUIRED=YES PROVISIONING_PROFILE_SPECIFIER="$PROFILE_NAME" PROVISIONING_PROFILE="$PROFILE_UUID" archive
           app=("$RUNNER_TEMP"/App.xcarchive/Products/Applications/*.app)
           test -s "$app/Frameworks/NodeMobile.framework/NodeMobile"
           cmp Resources/server.js "$app/server.js"
           python3 - <<'PY'
           import plistlib,os
-          plistlib.dump(dict(method='app-store-connect',signingStyle='manual',teamID='DF6PE3Y3DU',manageAppVersionAndBuildNumber=False,provisioningProfiles={'com.ezkioga.stremiox.accesible':os.environ['PROFILE_UUID']}),open('Export.plist','wb'))
+          plistlib.dump(dict(method='app-store-connect',signingStyle='manual',teamID='DF6PE3Y3DU',manageAppVersionAndBuildNumber=False,provisioningProfiles={'com.ezkioga.stremiox.accesible':os.environ['PROFILE_NAME']}),open('Export.plist','wb'))
           PY
           xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/App.xcarchive" -exportPath "$RUNNER_TEMP/export" -exportOptionsPlist Export.plist
       - name: Subir a App Store Connect para TestFlight
