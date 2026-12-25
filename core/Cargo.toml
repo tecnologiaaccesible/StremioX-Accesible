@@ -15,7 +15,7 @@ crate-type = ["staticlib"]
 #  - `derive`          : the #[derive(Model)] proc-macro used by TvosModel.
 #  - `env-future-send` : makes EnvFuture = Send BoxFuture so Runtime's Send+Sync bounds hold
 #                        on a multi-threaded (non-wasm) host. REQUIRED for tvOS; wasm-incompatible.
-stremio-core = { git = "https://github.com/Stremio/stremio-core", branch = "development", features = ["derive", "env-future-send"] }
+stremio-core = { git = "https://github.com/Stremio/stremio-core", rev = "e0b1862fd4b5a1f5714dba4d824ead0f580e9372", features = ["derive", "env-future-send"] }
 
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"

@@ -25,7 +25,10 @@ use futures::StreamExt;
 use once_cell::sync::Lazy;
 use serde::Deserialize;
 
+use stremio_core::types::content_settings::ContentSettingsBucket;
+use stremio_core::types::stream_presets::StreamPresetsBucket;
 use stremio_core::constants::{
+    CONTENT_SETTINGS_STORAGE_KEY, STREAM_PRESETS_STORAGE_KEY,
     DISMISSED_EVENTS_STORAGE_KEY, LIBRARY_RECENT_STORAGE_KEY, LIBRARY_STORAGE_KEY,
     NOTIFICATIONS_STORAGE_KEY, PROFILE_STORAGE_KEY, SCHEMA_VERSION, SEARCH_HISTORY_STORAGE_KEY,
     STREAMING_SERVER_URLS_STORAGE_KEY, STREAMS_STORAGE_KEY,
@@ -92,13 +95,15 @@ pub extern "C" fn stremiox_core_init(
         let _ = env::block_on(TvosEnv::migrate_storage_schema());
 
         // Hydrate persisted buckets (mirrors stremio-core-web::initialize_runtime).
-        let (profile, recent, other, streams, server_urls, notifications, search_history, dismissed) =
+        let (profile, recent, other, streams, content_settings, stream_presets, server_urls, notifications, search_history, dismissed) =
             env::block_on(async {
                 futures::join!(
                     TvosEnv::get_storage::<Profile>(PROFILE_STORAGE_KEY),
                     TvosEnv::get_storage::<LibraryBucket>(LIBRARY_RECENT_STORAGE_KEY),
                     TvosEnv::get_storage::<LibraryBucket>(LIBRARY_STORAGE_KEY),
                     TvosEnv::get_storage::<StreamsBucket>(STREAMS_STORAGE_KEY),
+                    TvosEnv::get_storage::<ContentSettingsBucket>(CONTENT_SETTINGS_STORAGE_KEY),
+                    TvosEnv::get_storage::<StreamPresetsBucket>(STREAM_PRESETS_STORAGE_KEY),
                     TvosEnv::get_storage::<ServerUrlsBucket>(STREAMING_SERVER_URLS_STORAGE_KEY),
                     TvosEnv::get_storage::<NotificationsBucket>(NOTIFICATIONS_STORAGE_KEY),
                     TvosEnv::get_storage::<SearchHistoryBucket>(SEARCH_HISTORY_STORAGE_KEY),
@@ -115,6 +120,12 @@ pub extern "C" fn stremiox_core_init(
             library.merge_bucket(other);
         }
         let streams = streams.ok().flatten().unwrap_or_else(|| StreamsBucket::new(profile.uid()));
+        let content_settings = content_settings.ok().flatten()
+            .filter(|bucket| bucket.uid == profile.uid())
+            .unwrap_or_else(|| ContentSettingsBucket::new(profile.uid()));
+        let stream_presets = stream_presets.ok().flatten()
+            .filter(|bucket| bucket.uid == profile.uid())
+            .unwrap_or_else(|| StreamPresetsBucket::new(profile.uid()));
         let streaming_server_urls = server_urls
             .ok()
             .flatten()
@@ -136,6 +147,8 @@ pub extern "C" fn stremiox_core_init(
             profile,
             library,
             streams,
+            content_settings,
+            stream_presets,
             streaming_server_urls,
             notifications,
             search_history,
