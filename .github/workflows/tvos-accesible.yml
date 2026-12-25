@@ -10,7 +10,7 @@ jobs:
   tvos:
     if: github.ref == 'refs/heads/tvos-privacidad-voiceover'
     environment: TestFlight
-    runs-on: macos-15
+    runs-on: macos-15-intel
     timeout-minutes: 55
     steps:
       - name: Validar credenciales y perfil sin mostrar valores
