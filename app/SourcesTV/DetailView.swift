@@ -860,12 +860,26 @@ struct CoreStreamList: View {
         }
     }
 
+    private func spokenSource(_ addon: String, _ stream: CoreStream) -> Text {
+        let parts: [String?] = [addon, stream.isTorrent ? "Torrent" : nil,
+                                stream.name, stream.description]
+        let label = parts.compactMap { $0 }
+            .flatMap { $0.split(whereSeparator: { $0.isNewline }) }
+            .map { String($0) }.joined(separator: ", ")
+        return Text(verbatim: label)
+    }
+
     @ViewBuilder private func streamRow(_ addon: String, _ stream: CoreStream) -> some View {
         if stream.playableURL != nil {
             Button { play(stream) } label: { streamLabel(addon, stream, enabled: true) }
                 .buttonStyle(RowFocusStyle())
+                .accessibilityLabel(spokenSource(addon, stream))
+                .accessibilityHint(Text("Reproduce esta fuente"))
         } else {
-            streamLabel(addon, stream, enabled: false)   // external/youtube, not playable in-app
+            streamLabel(addon, stream, enabled: false)
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(spokenSource(addon, stream))
+                .accessibilityValue(Text("No se puede reproducir en esta aplicación"))   // external/youtube, not playable in-app
                 .background(Theme.Palette.surface1.opacity(0.5),
                             in: RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous))
         }
