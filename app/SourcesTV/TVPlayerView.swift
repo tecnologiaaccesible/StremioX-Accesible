@@ -117,6 +117,7 @@ struct TVPlayerView: View {
     @State private var playSpeed = 1.0                  // mpv playback speed (sticky for the session)
     @State private var showStats = false                // live playback info overlay
     @State private var statsRows: [(String, String)] = []
+    @State private var laptopSource: LaptopSource?
     @State private var showStreamQR = false             // QR overlay sharing the playing link to a phone
 
     /// Which on-screen control is currently highlighted (driven by remote left/right, not SwiftUI focus).
@@ -237,6 +238,9 @@ struct TVPlayerView: View {
             if showStreamQR, let link = shareLink {
                 StreamLinkQRView(title: isTorrentPlayback ? "Magnet link" : "Stream link", link: link)
             }
+        }
+        .fullScreenCover(item: $laptopSource) { source in
+            LaptopSaveView(source: source)
         }
         .onAppear {
             if curURL == nil {   // seed from initial request
@@ -827,6 +831,13 @@ struct TVPlayerView: View {
             showStats.toggle()
             withAnimation { showOptions = false }
         })
+        if !isTorrentPlayback, !isCurrentLiveStream, let current = curURL,
+           current.scheme?.lowercased() == "https" {
+            rows.append(OptionRow(label: "Guardar en el portátil") {
+                closePanel()
+                laptopSource = LaptopSource(url: current, title: curTitle, headers: curHeaders ?? [:])
+            })
+        }
         if shareLink != nil {
             rows.append(OptionRow(label: isTorrentPlayback ? "Magnet link  ·  QR for your phone"
                                                            : "Stream link  ·  QR for your phone") {

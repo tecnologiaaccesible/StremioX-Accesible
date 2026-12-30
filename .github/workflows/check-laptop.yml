@@ -1,0 +1,79 @@
+name: Check tvOS laptop save
+on:
+  push:
+    branches: [feature/guardar-portatil-voiceover]
+permissions:
+  contents: read
+jobs:
+  build-tvos:
+    runs-on: macos-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Select the newest Xcode on the runner
+        run: |
+          XCODE="$(ls -d /Applications/Xcode_*.app | sort -V | tail -1)"
+          echo "Selecting $XCODE"
+          sudo xcode-select -s "$XCODE"
+
+      - name: Show toolchain
+        id: toolchain
+        run: |
+          xcodebuild -version
+          xcrun --sdk appletvos --show-sdk-version
+          echo "xcode_version=$(xcodebuild -version | tr ' \n' '-')" >> "$GITHUB_OUTPUT"
+          echo "tvos_sdk=$(xcrun --sdk appletvos --show-sdk-version)" >> "$GITHUB_OUTPUT"
+
+      - name: Check receiver and Swift syntax
+        run: |
+          python3 -m unittest discover -s tools/laptop -v
+          xcrun swiftc -frontend -parse -target arm64-apple-tvos16.0 app/SourcesTV/*.swift
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Rust nightly with rust-src (tvOS is a tier 3 target)
+        run: |
+          rustup toolchain install nightly --profile minimal --component rust-src
+          rustup +nightly target add aarch64-apple-ios aarch64-apple-ios-sim
+
+      - name: Cache cargo
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            core/target
+          key: cargo-${{ runner.os }}-${{ hashFiles('core/Cargo.lock', 'core/Cargo.toml') }}
+          restore-keys: cargo-${{ runner.os }}-
+
+      - name: Fetch server deps (NodeMobile, server.js, subtitle fonts)
+        run: ./scripts/fetch-server-deps.sh
+
+      - name: Fetch the macOS node runtime
+        # StremioXMac bundles node + server.js as its streaming server. The binary is gitignored, so
+        # it must be fetched BEFORE xcodegen runs — xcodegen validates that the
+        # Resources/node-darwin-arm64 source path exists, and fails project generation if it's absent.
+        run: ./app/scripts/fetch-node-macos.sh
+
+      - name: Cache stremio-core xcframework
+        id: cache-core-xcframework
+        uses: actions/cache@v4
+        with:
+          path: app/Vendor/StremioXCore.xcframework
+          key: stremio-core-xcframework-${{ runner.os }}-${{ steps.toolchain.outputs.xcode_version }}-${{ steps.toolchain.outputs.tvos_sdk }}-${{ hashFiles('core/Cargo.lock', 'core/Cargo.toml', 'core/rust-toolchain.toml', 'core/src/**', 'core/include/**', 'scripts/build-core-xcframework.sh') }}
+
+      - name: Build the stremio-core xcframework
+        if: steps.cache-core-xcframework.outputs.cache-hit != 'true'
+        run: ./scripts/build-core-xcframework.sh
+
+      - name: Generate the Xcode project
+        run: cd app && xcodegen generate
+
+      - name: Build (unsigned Release, same as the published builds)
+        run: |
+          cd app
+          xcodebuild -project StremioX.xcodeproj -scheme StremioXTV \
+            -configuration Release -destination 'generic/platform=tvOS' \
+            -derivedDataPath build/ci CODE_SIGNING_ALLOWED=NO build

@@ -682,6 +682,7 @@ struct FullBleedBackdrop: View {
 /// The per-addon stream list from the engine: source filter chips + each addon's streams shown
 /// exactly as the addon labelled them (name + full description), with direct/debrid vs torrent.
 struct CoreStreamList: View {
+    @State private var laptopSource: LaptopSource?
     let title: String
     var meta: PlaybackMeta? = nil
     var episodes: [CoreVideo] = []               // the season's episodes (series only), for the player's Prev/Next/Episodes
@@ -782,9 +783,14 @@ struct CoreStreamList: View {
                     // LazyVStack so only on-screen rows are built: a popular title can return 2000+ sources,
                     // and a plain VStack instantiated them all at once, OOM-crashing the Apple TV mid-load.
                     LazyVStack(spacing: Theme.Space.sm) {
-                        ForEach(visible) { group in
-                            ForEach(Array(group.streams.enumerated()), id: \.offset) { _, stream in
-                                streamRow(group.addon, stream)
+                        ForEach(SourceSections.rows(visible)) { row in
+                            if let stream = row.stream {
+                                streamRow(row.label, stream)
+                            } else {
+                                Text(row.label)
+                                    .font(row.major ? .title2 : .headline)
+                                    .frame(maxWidth: .infinity, alignment: .leading)
+                                    .accessibilityAddTraits(.isHeader)
                             }
                         }
                     }
@@ -807,6 +813,9 @@ struct CoreStreamList: View {
                 Text("None of your \(addons.total) add-on\(addons.total == 1 ? "" : "s") returned a playable source for this title.")
                     .font(Theme.Typography.body).foregroundStyle(Theme.Palette.textSecondary)
             }
+        }
+        .fullScreenCover(item: $laptopSource) { source in
+            LaptopSaveView(source: source)
         }
         // Greedy width so the column never shrinks to its widest child. Without this, the Watch-Now state
         // (just two buttons + a status line, no full-width row yet) collapsed to button-width and an
@@ -864,6 +873,13 @@ struct CoreStreamList: View {
         if stream.playableURL != nil {
             Button { play(stream) } label: { streamLabel(addon, stream, enabled: true) }
                 .buttonStyle(RowFocusStyle())
+                .contextMenu {
+                    if !stream.isTorrent, let url = stream.playableURL, url.scheme?.lowercased() == "https" {
+                        Button("Guardar en el portátil") {
+                            laptopSource = LaptopSource(url: url, title: title, headers: stream.requestHeaders ?? [:])
+                        }
+                    }
+                }
         } else {
             streamLabel(addon, stream, enabled: false)   // external/youtube, not playable in-app
                 .background(Theme.Palette.surface1.opacity(0.5),

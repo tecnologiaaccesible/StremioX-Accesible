@@ -96,6 +96,7 @@ struct RailHeader: View {
         VStack(alignment: .leading, spacing: 6) {
             if let eyebrow { Text(eyebrow).eyebrowStyle() }
             Text(title).sectionTitleStyle()
+                .accessibilityAddTraits(.isHeader)
         }
         .padding(.horizontal, Theme.Space.screenEdge)
     }
