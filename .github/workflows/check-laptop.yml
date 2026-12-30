@@ -6,74 +6,71 @@ permissions:
   contents: read
 jobs:
   build-tvos:
-    runs-on: macos-latest
-    timeout-minutes: 90
+    runs-on: macos-15-intel
+    timeout-minutes: 55
     steps:
-      - uses: actions/checkout@v4
-
-      - name: Select the newest Xcode on the runner
-        run: |
-          XCODE="$(ls -d /Applications/Xcode_*.app | sort -V | tail -1)"
-          echo "Selecting $XCODE"
-          sudo xcode-select -s "$XCODE"
-
-      - name: Show toolchain
-        id: toolchain
-        run: |
-          xcodebuild -version
-          xcrun --sdk appletvos --show-sdk-version
-          echo "xcode_version=$(xcodebuild -version | tr ' \n' '-')" >> "$GITHUB_OUTPUT"
-          echo "tvos_sdk=$(xcrun --sdk appletvos --show-sdk-version)" >> "$GITHUB_OUTPUT"
-
-      - name: Check receiver and Swift syntax
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Comprobar receptor y sintaxis Swift
         run: |
           python3 -m unittest discover -s tools/laptop -v
           xcrun swiftc -frontend -parse -target arm64-apple-tvos16.0 app/SourcesTV/*.swift
-
-      - name: Install XcodeGen
-        run: brew install xcodegen
-
-      - name: Rust nightly with rust-src (tvOS is a tier 3 target)
+      - name: Obtener NodeMobile, servidor y fuentes con verificación SHA-256
         run: |
+          set -euo pipefail
+          mkdir -p app/Resources
+          STREMIO_SERVER_VERSION=4.21.0 bash scripts/fetch-server-deps.sh
+          echo "82175d7982bce864df071df93b4b3d567a401e65881a8ac579d7db0ce71dafd7  app/Resources/server.js" | shasum -a 256 -c -
+      - name: Preparar herramientas
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json, os, pathlib, re, subprocess
+          apps = pathlib.Path('/Applications')
+          versions = {tuple(map(int, p.stem[6:].split('.'))): p for p in apps.glob('Xcode_26*.app')
+                      if re.fullmatch(r'Xcode_26(?:[.][0-9]+)*', p.stem)}
+          if not versions:
+              raise SystemExit('Se necesita Xcode 26 estable')
+          developer = versions[max(versions)] / 'Contents/Developer'
+          with open(os.environ['GITHUB_ENV'], 'a') as env:
+              print(f'DEVELOPER_DIR={developer}', file=env)
+          icon = pathlib.Path('app/ResourcesTV/Assets.xcassets/App Icon & Top Shelf Image.brandassets/App Icon.imagestack/')
+          for layer in ('Back', 'Front'):
+              folder = icon / (layer + '.imagestacklayer') / 'Content.imageset'
+              manifest = folder / 'Contents.json'
+              data = json.loads(manifest.read_text())
+              images = data['images']
+              if any(i.get('filename') and i.get('scale') == '2x' for i in images):
+                  continue
+              source = next(i['filename'] for i in images if i['scale'] == '1x')
+              target = pathlib.Path(source).stem + '@2x.png'
+              subprocess.run(['sips', '-z', '480', '800', folder/source, '--out', folder/target], check=True)
+              data['images'] = [i for i in images if i.get('scale') != '2x']
+              data['images'].append(dict(filename=target, idiom='tv', scale='2x'))
+              manifest.write_text(json.dumps(data, indent=2))
+          PY
+      - name: Verificar SDK tvOS y preparar compiladores
+        run: |
+          set -euo pipefail
+          xcodebuild -version
+          sdk="$(xcrun --sdk appletvos --show-sdk-version)"
+          echo "tvOS SDK $sdk"
+          test "${sdk%%.*}" -ge 26
+          brew install xcodegen
           rustup toolchain install nightly --profile minimal --component rust-src
-          rustup +nightly target add aarch64-apple-ios aarch64-apple-ios-sim
-
-      - name: Cache cargo
-        uses: actions/cache@v4
-        with:
-          path: |
-            ~/.cargo/registry
-            ~/.cargo/git
-            core/target
-          key: cargo-${{ runner.os }}-${{ hashFiles('core/Cargo.lock', 'core/Cargo.toml') }}
-          restore-keys: cargo-${{ runner.os }}-
-
-      - name: Fetch server deps (NodeMobile, server.js, subtitle fonts)
-        run: ./scripts/fetch-server-deps.sh
-
-      - name: Fetch the macOS node runtime
-        # StremioXMac bundles node + server.js as its streaming server. The binary is gitignored, so
-        # it must be fetched BEFORE xcodegen runs — xcodegen validates that the
-        # Resources/node-darwin-arm64 source path exists, and fails project generation if it's absent.
-        run: ./app/scripts/fetch-node-macos.sh
-
-      - name: Cache stremio-core xcframework
-        id: cache-core-xcframework
-        uses: actions/cache@v4
-        with:
-          path: app/Vendor/StremioXCore.xcframework
-          key: stremio-core-xcframework-${{ runner.os }}-${{ steps.toolchain.outputs.xcode_version }}-${{ steps.toolchain.outputs.tvos_sdk }}-${{ hashFiles('core/Cargo.lock', 'core/Cargo.toml', 'core/rust-toolchain.toml', 'core/src/**', 'core/include/**', 'scripts/build-core-xcframework.sh') }}
-
-      - name: Build the stremio-core xcframework
-        if: steps.cache-core-xcframework.outputs.cache-hit != 'true'
-        run: ./scripts/build-core-xcframework.sh
-
-      - name: Generate the Xcode project
-        run: cd app && xcodegen generate
-
-      - name: Build (unsigned Release, same as the published builds)
+      - name: Compilar el núcleo solo para Apple TV
+        working-directory: core
         run: |
-          cd app
-          xcodebuild -project StremioX.xcodeproj -scheme StremioXTV \
-            -configuration Release -destination 'generic/platform=tvOS' \
-            -derivedDataPath build/ci CODE_SIGNING_ALLOWED=NO build
+          cargo +nightly generate-lockfile
+          SDKROOT="$(xcrun --sdk appletvos --show-sdk-path)" cargo +nightly build --locked -Z build-std=std,panic_abort --target aarch64-apple-tvos --release
+          mkdir -p ../app/Vendor
+          xcodebuild -create-xcframework -library target/aarch64-apple-tvos/release/libstremiox_core.a -headers include -output ../app/Vendor/StremioXCore.xcframework
+      - name: Compilar StremioXTV sin firmar
+        working-directory: app
+        run: |
+          sed -i '' '/^  StremioXMac:$/,/^  StremioXTV:$/ {
+            /^  StremioXTV:$/!d
+          }' project.yml
+          xcodegen generate
+          xcodebuild -scheme StremioXTV -destination 'generic/platform=tvOS' -configuration Release CODE_SIGNING_ALLOWED=NO build
