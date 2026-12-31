@@ -25,7 +25,7 @@ struct StreamLinkQRView: View {
                         .padding(Theme.Space.md)
                         .background(.white, in: RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous))
                 } else {
-                    Text("Could not build a code for this link.")
+                    Text(SXCopy.text("Could not build a code for this link.", "No se ha podido generar el código para este enlace."))
                         .font(Theme.Typography.body).foregroundStyle(Theme.Palette.textSecondary)
                 }
                 Text(link)
@@ -34,7 +34,7 @@ struct StreamLinkQRView: View {
                     .lineLimit(2)
                     .truncationMode(.middle)
                     .frame(maxWidth: 900)
-                Text("Scan with your phone to open this stream there  ·  Press Back to dismiss")
+                Text(SXCopy.text("Scan with your phone to open this stream there  ·  Press Back to dismiss", "Escanea el código con el móvil para abrir el vídeo. Pulsa Atrás para cerrar."))
                     .font(Theme.Typography.label)
                     .foregroundStyle(Theme.Palette.textSecondary)
             }

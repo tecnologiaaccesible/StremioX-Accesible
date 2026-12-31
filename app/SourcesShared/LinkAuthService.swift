@@ -35,7 +35,7 @@ enum LinkAuthService {
         if let result = response.result {
             return LinkCode(code: result.code, link: result.link, qrcode: result.qrcode)
         }
-        throw LinkAuthError.server(response.error?.message ?? "Could not create a sign-in code.")
+        throw LinkAuthError.server(response.error?.message ?? SXCopy.text("Could not create a sign-in code.", "No se ha podido generar el código de acceso."))
     }
 
     /// One poll of the link `read` endpoint. Returns `.pending` while the user has not completed the
@@ -52,7 +52,7 @@ enum LinkAuthService {
         request.cachePolicy = .reloadIgnoringLocalCacheData
         let (data, response) = try await URLSession.shared.data(for: request)
         if let http = response as? HTTPURLResponse, !(200..<300).contains(http.statusCode) {
-            throw LinkAuthError.server("Link service returned HTTP \(http.statusCode).")
+            throw LinkAuthError.server((SXCopy.spanish ? "El servicio de vinculación ha devuelto el error HTTP \(http.statusCode)." : "Link service returned HTTP \(http.statusCode)."))
         }
         let decoded = try JSONDecoder().decode(APIResponse<LinkDataDTO>.self, from: data)
         if let authKey = decoded.result?.authKey, !authKey.isEmpty {
@@ -61,7 +61,7 @@ enum LinkAuthService {
         if let error = decoded.error {
             // The code-not-yet-linked sentinel is expected; everything else is a real failure.
             if error.code == pendingErrorCode { return .pending }
-            throw LinkAuthError.server(error.message ?? "Sign-in could not be completed.")
+            throw LinkAuthError.server(error.message ?? SXCopy.text("Sign-in could not be completed.", "No se ha podido iniciar sesión."))
         }
         // No key and no error => still pending (defensive; the API uses the 101 error above).
         return .pending
@@ -87,15 +87,15 @@ enum LinkAuthService {
         request.cachePolicy = .reloadIgnoringLocalCacheData
         let (data, response) = try await URLSession.shared.data(for: request)
         if let http = response as? HTTPURLResponse, !(200..<300).contains(http.statusCode) {
-            throw LinkAuthError.server("Account service returned HTTP \(http.statusCode).")
+            throw LinkAuthError.server((SXCopy.spanish ? "El servicio de cuentas ha devuelto el error HTTP \(http.statusCode)." : "Account service returned HTTP \(http.statusCode)."))
         }
         let decoded = try JSONDecoder().decode(APIResponse<UserDTO>.self, from: data)
         if let error = decoded.error {
             // A rejected/expired key surfaces here as a real error rather than being swallowed.
-            throw LinkAuthError.server(error.message ?? "This sign-in code is no longer valid.")
+            throw LinkAuthError.server(error.message ?? SXCopy.text("This sign-in code is no longer valid.", "Este código de acceso ha caducado."))
         }
         guard decoded.result != nil else {
-            throw LinkAuthError.server("This sign-in code is no longer valid.")
+            throw LinkAuthError.server(SXCopy.text("This sign-in code is no longer valid.", "Este código de acceso ha caducado."))
         }
         return decoded.result?.email
     }
@@ -108,7 +108,7 @@ enum LinkAuthService {
         request.cachePolicy = .reloadIgnoringLocalCacheData
         let (data, response) = try await URLSession.shared.data(for: request)
         if let http = response as? HTTPURLResponse, !(200..<300).contains(http.statusCode) {
-            throw LinkAuthError.server("Link service returned HTTP \(http.statusCode).")
+            throw LinkAuthError.server((SXCopy.spanish ? "El servicio de vinculación ha devuelto el error HTTP \(http.statusCode)." : "Link service returned HTTP \(http.statusCode)."))
         }
         return try JSONDecoder().decode(T.self, from: data)
     }
@@ -154,7 +154,7 @@ enum LinkAuthService {
 
         var errorDescription: String? {
             switch self {
-            case .badURL: return "The sign-in service URL is invalid."
+            case .badURL: return SXCopy.text("The sign-in service URL is invalid.", "La URL del servicio de acceso no es válida.")
             case .server(let message): return message
             }
         }

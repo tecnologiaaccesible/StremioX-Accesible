@@ -36,22 +36,22 @@ struct LaptopSaveView: View {
 
     var body: some View {
         VStack(spacing: 24) {
-            Text("Guardar en el portátil").font(.title).accessibilityAddTraits(.isHeader)
+            Text(SXCopy.text("Save to laptop", "Guardar en el portátil")).font(.title).accessibilityAddTraits(.isHeader)
             Text(source.title).lineLimit(2)
             if job == nil && !busy {
-                Text("Servidor HTTPS del portátil, solo el nombre de dominio")
-                TextField("Servidor del portátil", text: $host)
+                Text(SXCopy.text("Laptop HTTPS server, domain name only", "Servidor HTTPS del portátil, solo el nombre de dominio"))
+                TextField(SXCopy.text("Laptop server", "Servidor del portátil"), text: $host)
                     .autocorrectionDisabled()
-                SecureField("Clave del receptor", text: $key)
+                SecureField(SXCopy.text("Receiver key", "Clave del receptor"), text: $key)
             }
             Text(status).lineLimit(3)
             if !finished && !busy {
-                Button(job == nil ? "Guardar archivo completo" : "Consultar progreso") {
+                Button(job == nil ? SXCopy.text("Save entire file", "Guardar archivo completo") : SXCopy.text("Check progress", "Consultar progreso")) {
                     busy = true
                     monitor = Task { await save() }
                 }
             }
-            Button(job == nil ? "Volver" : "Volver al vídeo sin detener el guardado") { dismiss() }
+            Button(job == nil ? SXCopy.text("Back", "Volver") : SXCopy.text("Return to video without stopping the save", "Volver al vídeo sin detener el guardado")) { dismiss() }
         }
         .frame(maxWidth: 1050)
         .onAppear {
@@ -76,7 +76,7 @@ struct LaptopSaveView: View {
         guard domain.contains("."), domain.range(of: #"^[a-z0-9.-]+$"#, options: .regularExpression) != nil,
               let base = URL(string: "https://\(domain)/sx-save"),
               secret.range(of: #"^[a-f0-9]{32}$"#, options: .regularExpression) != nil else {
-            announce("Comprueba el dominio y la clave de 32 caracteres.")
+            announce(SXCopy.text("Check the domain and 32-character key.", "Comprueba el dominio y la clave de 32 caracteres."))
             return
         }
         let config = URLSessionConfiguration.ephemeral
@@ -90,7 +90,7 @@ struct LaptopSaveView: View {
                 var request = URLRequest(url: job.map { base.appendingPathComponent($0) } ?? base)
                 request.setValue("Bearer " + secret, forHTTPHeaderField: "Authorization")
                 if job == nil {
-                    status = "Contactando con el portátil"
+                    status = SXCopy.text("Contacting laptop", "Contactando con el portátil")
                     request.httpMethod = "POST"
                     request.setValue("application/json", forHTTPHeaderField: "Content-Type")
                     let payload: [String:Any] = ["url":source.url.absoluteString,
@@ -100,28 +100,28 @@ struct LaptopSaveView: View {
                 let (data, response) = try await session.data(for: request)
                 switch (response as? HTTPURLResponse)?.statusCode {
                 case 200, 202: break
-                case 401: return announce("Clave incorrecta.")
-                case 409: return announce("Ya hay un guardado en curso.")
-                case 400: return announce("Enlace o cabeceras no compatibles.")
-                default: return announce("El receptor no reconoce la solicitud.")
+                case 401: return announce(SXCopy.text("Incorrect key.", "Clave incorrecta."))
+                case 409: return announce(SXCopy.text("A save is already in progress.", "Ya hay un guardado en curso."))
+                case 400: return announce(SXCopy.text("Unsupported link or headers.", "Enlace o cabeceras no compatibles."))
+                default: return announce(SXCopy.text("The receiver did not recognise the request.", "El receptor no reconoce la solicitud."))
                 }
                 let result = try JSONDecoder().decode(Reply.self, from: data)
                 if job == nil, let id = result.id {
                     UserDefaults.standard.set(domain, forKey: "sx.host")
                     Keychain.set(secret, for: "sx.receiver." + domain)
                     job = id
-                    announce("Solicitud aceptada. Puedes volver al vídeo.")
+                    announce(SXCopy.text("Request accepted. You can return to the video.", "Solicitud aceptada. Puedes volver al vídeo."))
                 } else if let message = result.message, job != nil {
                     if result.done == true {
                         finished = true
                         return announce(message)
                     }
                     status = message
-                } else { return announce("Respuesta del receptor no válida.") }
+                } else { return announce(SXCopy.text("Invalid response from receiver.", "Respuesta del receptor no válida.")) }
                 try await Task.sleep(nanoseconds: 2_000_000_000)
             }
         } catch {
-            if !Task.isCancelled { announce("Conexión interrumpida. Comprueba el portátil antes de repetir.") }
+            if !Task.isCancelled { announce(SXCopy.text("Connection interrupted. Check the laptop before retrying.", "Conexión interrumpida. Comprueba el portátil antes de repetir.")) }
         }
     }
 }

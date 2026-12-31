@@ -22,7 +22,7 @@ struct SearchView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: Theme.Space.lg) {
                 Button { showOpenLink = true } label: {
-                    Label(directLinksOnly ? "Play a direct link" : "Play a link or magnet", systemImage: "link")
+                    Label(directLinksOnly ? SXCopy.text("Play a direct link", "Reproducir enlace directo") : SXCopy.text("Play a link or magnet", "Reproducir enlace directo o magnet"), systemImage: "link")
                 }
                 .buttonStyle(ChipButtonStyle(selected: false))
                 .sheet(isPresented: $showOpenLink) { OpenLinkView() }
@@ -32,7 +32,7 @@ struct SearchView: View {
             .padding(.top, Theme.Space.lg)
             .padding(.bottom, Theme.Space.xl)
         }
-        .searchable(text: $query, prompt: "Movies or series")
+        .searchable(text: $query, prompt: SXCopy.text("Movies or series", "Películas o series"))
         .searchSuggestions {
             ForEach(suggestionTitles, id: \.self) { title in
                 Text(title).searchCompletion(title)
@@ -94,17 +94,17 @@ struct SearchView: View {
         let series = core.searchResults.filter { $0.type == "series" }
         let other = core.searchResults.filter { $0.type != "series" && $0.type != "movie" }
         return [
-            ("Movies", movies),
+            (SXCopy.text("Movies", "Películas"), movies),
             ("Series", series),
-            ("Other", other),
+            (SXCopy.text("Other", "Otros"), other),
         ].filter { !$0.items.isEmpty }
     }
 
     private var emptyText: String {
-        if isWaitingForCurrentQuery { return "Searching..." }
+        if isWaitingForCurrentQuery { return SXCopy.text("Searching...", "Buscando…") }
         return query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-            ? "Start typing to search across everything your add-ons cover."
-            : "No matches for \"\(query)\"."
+            ? SXCopy.text("Start typing to search across everything your add-ons cover.", "Escribe para buscar en tus complementos.")
+            : (SXCopy.spanish ? "No hay resultados para «\(query)»." : "No matches for \"\(query)\".")
     }
 
     private var isWaitingForCurrentQuery: Bool {

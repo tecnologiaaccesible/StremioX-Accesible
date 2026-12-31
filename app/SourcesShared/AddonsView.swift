@@ -11,11 +11,11 @@ struct AddonsView: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: Theme.Space.lg) {
-                    Text("Add-ons").screenTitleStyle()
+                    Text(SXCopy.text("Add-ons", "Complementos")).screenTitleStyle()
                     if !account.isSignedIn {
-                        hint("Sign in to manage your add-ons. They sync from the Stremio web or mobile app.")
+                        hint(SXCopy.text("Sign in to manage your add-ons. They sync from the Stremio web or mobile app.", "Inicia sesión para gestionar tus complementos. Se sincronizan desde la web o la app móvil de Stremio."))
                     } else if core.addons.isEmpty {
-                        hint("No add-ons found on your account yet. Install them from the Stremio web or mobile app and they will sync down on next launch.")
+                        hint(SXCopy.text("No add-ons found on your account yet. Install them from the Stremio web or mobile app and they will sync down on next launch.", "Tu cuenta aún no tiene complementos. Instálalos en la web o la app móvil de Stremio y se sincronizarán al abrir de nuevo la aplicación."))
                     } else {
                         ForEach(core.addons) { addon in addonRow(addon) }
                     }
@@ -42,7 +42,7 @@ struct AddonsView: View {
             }
             Spacer(minLength: Theme.Space.sm)
             if !addon.isProtected {
-                Button { core.uninstallAddon(addon) } label: { Label("Remove", systemImage: "trash") }
+                Button { core.uninstallAddon(addon) } label: { Label(SXCopy.text("Remove", "Eliminar"), systemImage: "trash") }
                     .buttonStyle(ChipButtonStyle(selected: true, accent: Theme.Palette.danger, accentText: Theme.Palette.danger))
                     .fixedSize()   // keep the Remove chip at its intrinsic width so a narrow phone row can't squeeze the label to one glyph per line
             }

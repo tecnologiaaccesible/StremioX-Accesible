@@ -41,7 +41,7 @@ struct LiveView: View {
                 .heroBottomStrip()
             }
             .overlay(alignment: .topLeading) {
-                Text("Live TV").screenTitleStyle()
+                Text(SXCopy.text("Live TV", "TV en directo")).screenTitleStyle()
                     .padding(.horizontal, Theme.Space.screenEdge)
                     .padding(.top, 44)
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
@@ -69,8 +69,8 @@ struct LiveView: View {
     private var emptyState: some View {
         CoreEmptyState(
             systemImage: "dot.radiowaves.left.and.right",
-            title: "No Live TV add-ons installed",
-            message: "Install an add-on that provides live TV, channels, or events in the Add-ons tab and its channels will show up here."
+            title: SXCopy.text("No Live TV add-ons installed", "No hay complementos de TV en directo"),
+            message: SXCopy.text("Install an add-on that provides live TV, channels, or events in the Add-ons tab and its channels will show up here.", "Instala un complemento de canales o eventos en directo desde la pestaña Complementos para ver sus canales aquí.")
         )
         .frame(minHeight: 470)
     }

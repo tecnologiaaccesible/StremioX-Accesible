@@ -15,10 +15,10 @@ struct SkipSegment: Equatable, Identifiable {
     var id: String { "\(kind.rawValue)-\(Int(start))" }
     var label: String {
         switch kind {
-        case .intro:   return "Skip Intro"
-        case .recap:   return "Skip Recap"
-        case .credits: return "Skip Credits"
-        case .preview: return "Skip Preview"
+        case .intro:   return SXCopy.text("Skip Intro", "Saltar introducción")
+        case .recap:   return SXCopy.text("Skip Recap", "Saltar resumen")
+        case .credits: return SXCopy.text("Skip Credits", "Saltar créditos")
+        case .preview: return SXCopy.text("Skip Preview", "Saltar avance")
         }
     }
 }

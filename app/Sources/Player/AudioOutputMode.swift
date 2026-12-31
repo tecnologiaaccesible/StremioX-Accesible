@@ -27,17 +27,17 @@ enum AudioOutputMode: String, CaseIterable {
 
     var label: String {
         switch self {
-        case .auto: return "Auto"
-        case .stereo: return "Stereo"
-        case .surround: return "Surround"
+        case .auto: return SXCopy.text("Auto", "Automático")
+        case .stereo: return SXCopy.text("Stereo", "Estéreo")
+        case .surround: return SXCopy.text("Surround", "Envolvente")
         }
     }
 
     var detail: String {
         switch self {
-        case .auto: return "Matches your TV or receiver. Best for most setups."
-        case .stereo: return "Forces a stereo downmix. Choose this if a soundbar or receiver plays no sound."
-        case .surround: return "Forces multichannel for a receiver that supports it but reports stereo."
+        case .auto: return SXCopy.text("Matches your TV or receiver. Best for most setups.", "Se adapta al televisor o receptor. Recomendado para la mayoría de los equipos.")
+        case .stereo: return SXCopy.text("Forces a stereo downmix. Choose this if a soundbar or receiver plays no sound.", "Fuerza la salida estéreo. Úsala si la barra de sonido o el receptor no emiten sonido.")
+        case .surround: return SXCopy.text("Forces multichannel for a receiver that supports it but reports stereo.", "Fuerza el sonido multicanal si el receptor lo admite pero indica que es estéreo.")
         }
     }
 }

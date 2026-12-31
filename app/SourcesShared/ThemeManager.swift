@@ -69,16 +69,16 @@ final class ThemeManager: ObservableObject {
     }
 
     /// Eight curated accents. Ember is the default and matches the original ember design.
-    static let accents: [AccentOption] = [
-        AccentOption(id: "ember",   label: "Ember",   base: themeRGB(0.949, 0.471, 0.294), bright: themeRGB(1.000, 0.569, 0.388)),
-        AccentOption(id: "ocean",   label: "Ocean",   base: themeRGB(0.298, 0.565, 0.886), bright: themeRGB(0.435, 0.690, 0.984)),
-        AccentOption(id: "forest",  label: "Forest",  base: themeRGB(0.376, 0.706, 0.443), bright: themeRGB(0.478, 0.831, 0.553)),
-        AccentOption(id: "royal",   label: "Royal",   base: themeRGB(0.580, 0.451, 0.902), bright: themeRGB(0.694, 0.561, 0.984)),
-        AccentOption(id: "crimson", label: "Crimson", base: themeRGB(0.886, 0.310, 0.357), bright: themeRGB(0.984, 0.420, 0.463)),
-        AccentOption(id: "gold",    label: "Gold",    base: themeRGB(0.886, 0.706, 0.290), bright: themeRGB(0.980, 0.804, 0.400)),
-        AccentOption(id: "rose",    label: "Rose",    base: themeRGB(0.929, 0.451, 0.620), bright: themeRGB(1.000, 0.561, 0.710)),
-        AccentOption(id: "mono",    label: "Mono",    base: themeRGB(0.820, 0.800, 0.761), bright: themeRGB(0.922, 0.910, 0.882)),
-    ]
+    static var accents: [AccentOption] { [
+        AccentOption(id: "ember",   label: SXCopy.text("Ember", "Brasa"),   base: themeRGB(0.949, 0.471, 0.294), bright: themeRGB(1.000, 0.569, 0.388)),
+        AccentOption(id: "ocean",   label: SXCopy.text("Ocean", "Océano"),   base: themeRGB(0.298, 0.565, 0.886), bright: themeRGB(0.435, 0.690, 0.984)),
+        AccentOption(id: "forest",  label: SXCopy.text("Forest", "Bosque"),  base: themeRGB(0.376, 0.706, 0.443), bright: themeRGB(0.478, 0.831, 0.553)),
+        AccentOption(id: "royal",   label: SXCopy.text("Royal", "Púrpura"),   base: themeRGB(0.580, 0.451, 0.902), bright: themeRGB(0.694, 0.561, 0.984)),
+        AccentOption(id: "crimson", label: SXCopy.text("Crimson", "Carmesí"), base: themeRGB(0.886, 0.310, 0.357), bright: themeRGB(0.984, 0.420, 0.463)),
+        AccentOption(id: "gold",    label: SXCopy.text("Gold", "Dorado"),    base: themeRGB(0.886, 0.706, 0.290), bright: themeRGB(0.980, 0.804, 0.400)),
+        AccentOption(id: "rose",    label: SXCopy.text("Rose", "Rosa"),    base: themeRGB(0.929, 0.451, 0.620), bright: themeRGB(1.000, 0.561, 0.710)),
+        AccentOption(id: "mono",    label: SXCopy.text("Mono", "Monocromo"),    base: themeRGB(0.820, 0.800, 0.761), bright: themeRGB(0.922, 0.910, 0.882)),
+    ] }
 
     private var option: AccentOption { Self.accents.first { $0.id == accentID } ?? Self.accents[0] }
 

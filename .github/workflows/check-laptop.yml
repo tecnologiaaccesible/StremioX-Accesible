@@ -1,7 +1,7 @@
-name: Check tvOS laptop save
+name: Validar traducción tvOS sin firma
 on:
   push:
-    branches: [feature/guardar-portatil-voiceover]
+    branches: [check/tvos-es-ES-5bc87f5]
 permissions:
   contents: read
 jobs:
@@ -14,7 +14,15 @@ jobs:
           persist-credentials: false
       - name: Comprobar receptor y sintaxis Swift
         run: |
-          python3 -m unittest discover -s tools/laptop -v
+          cat > "$RUNNER_TEMP/main.swift" <<'SWIFT'
+          precondition(SXCopy.usesSpanish("auto", preferred: ["es-ES"]))
+          precondition(SXCopy.usesSpanish("auto", preferred: ["es_MX"]))
+          precondition(!SXCopy.usesSpanish("auto", preferred: ["en-US", "es-ES"]))
+          precondition(SXCopy.usesSpanish("es-ES", preferred: ["en"]))
+          precondition(!SXCopy.usesSpanish("en", preferred: ["es"]))
+          SWIFT
+          swiftc app/Sources/Player/SXCopy.swift "$RUNNER_TEMP/main.swift" -o "$RUNNER_TEMP/check-lang"
+          "$RUNNER_TEMP/check-lang"
           xcrun swiftc -frontend -parse -target arm64-apple-tvos16.0 app/SourcesTV/*.swift
       - name: Obtener NodeMobile, servidor y fuentes con verificación SHA-256
         run: |

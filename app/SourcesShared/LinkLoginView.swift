@@ -86,7 +86,7 @@ struct LinkLoginView: View {
                 Text(code.code)
                     .font(.system(size: Self.codeFontSize, weight: .heavy, design: .monospaced))
                     .foregroundStyle(Theme.Palette.textPrimary)
-                Text("Go to link.stremio.com and enter this code")
+                Text(SXCopy.text("Go to link.stremio.com and enter this code", "Entra en link.stremio.com e introduce este código"))
                     .font(Theme.Typography.label)
                     .foregroundStyle(Theme.Palette.textSecondary)
                     .multilineTextAlignment(.center)
@@ -117,7 +117,7 @@ struct LinkLoginView: View {
         Button {
             start()
         } label: {
-            Text(busy ? "Creating code…" : "Refresh code").frame(width: Self.controlWidth)
+            Text(busy ? SXCopy.text("Creating code…", "Generando código…") : SXCopy.text("Refresh code", "Renovar código")).frame(width: Self.controlWidth)
         }
         .buttonStyle(PrimaryActionStyle())
         .disabled(busy)
@@ -129,7 +129,7 @@ struct LinkLoginView: View {
         code = nil
         qrImage = nil
         errorMessage = nil
-        status = "Creating a sign-in code…"
+        status = SXCopy.text("Creating a sign-in code…", "Generando un código de acceso…")
 
         pollTask = Task {
             do {
@@ -139,7 +139,7 @@ struct LinkLoginView: View {
                     code = created
                     qrImage = image
                     busy = false
-                    status = "Waiting for sign-in…"
+                    status = SXCopy.text("Waiting for sign-in…", "Esperando el inicio de sesión…")
                 }
 
                 let deadline = Date().addingTimeInterval(Self.timeout)
@@ -151,7 +151,7 @@ struct LinkLoginView: View {
                     if Date() >= deadline {
                         await MainActor.run {
                             status = ""
-                            errorMessage = "This code expired. Refresh it to try again."
+                            errorMessage = SXCopy.text("This code expired. Refresh it to try again.", "El código ha caducado. Renuévalo para volver a intentarlo.")
                         }
                         return
                     }
@@ -159,7 +159,7 @@ struct LinkLoginView: View {
                         switch try await LinkAuthService.read(code: created.code) {
                         case .authKey(let token):
                             await MainActor.run {
-                                status = "Signing in…"
+                                status = SXCopy.text("Signing in…", "Iniciando sesión…")
                                 errorMessage = nil
                             }
                             // `read` only proves the link service handed back a key — NOT that the
@@ -184,7 +184,7 @@ struct LinkLoginView: View {
                         case .pending:
                             consecutiveFailures = 0
                             await MainActor.run {
-                                if status.isEmpty { status = "Waiting for sign-in…" }
+                                if status.isEmpty { status = SXCopy.text("Waiting for sign-in…", "Esperando el inicio de sesión…") }
                                 errorMessage = nil
                             }
                         }

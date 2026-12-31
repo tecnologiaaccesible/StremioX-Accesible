@@ -107,6 +107,7 @@ struct RootView: View {
 /// player no longer depends on the shell being a custom bar, it locks focus on its own catcher while up,
 /// so the native tab bar can't steal the remote.
 struct RootTabView: View {
+    @AppStorage(SXCopy.key) private var interfaceLanguage = "auto"
     @EnvironmentObject private var account: StremioAccount
     @EnvironmentObject private var theme: ThemeManager
     @State private var selection = 0
@@ -118,24 +119,25 @@ struct RootTabView: View {
     @State private var resetTokens = [Int](repeating: 0, count: 7)
 
     var body: some View {
+        let spanish = SXCopy.usesSpanish(interfaceLanguage)
         TabView(selection: $selection) {
-            HomeView().id(resetTokens[0])
-                .tabItem { Label("Home", systemImage: "house.fill") }.tag(0)
-            DiscoverView().id(resetTokens[1])
-                .tabItem { Label("Discover", systemImage: "safari.fill") }.tag(1)
+            HomeView().id("\(resetTokens[0])-\(spanish)")
+                .tabItem { Label(SXCopy.text("Home", "Inicio"), systemImage: "house.fill") }.tag(0)
+            DiscoverView().id("\(resetTokens[1])-\(spanish)")
+                .tabItem { Label(SXCopy.text("Discover", "Explorar"), systemImage: "safari.fill") }.tag(1)
             // Live TV sits after Discover. Tags 0–5 were already taken (Search uses 4, Add-ons 3),
             // so Live takes the next free tag 6 and reset slot 6 — the selection-reset .onChange
             // below stays in bounds against the resized 7-slot array.
-            LiveView().id(resetTokens[6])
-                .tabItem { Label("Live", systemImage: "dot.radiowaves.left.and.right") }.tag(6)
-            LibraryView().id(resetTokens[2])
-                .tabItem { Label("Library", systemImage: "books.vertical.fill") }.tag(2)
-            NavigationStack { SearchView() }.id(resetTokens[4])
-                .tabItem { Label("Search", systemImage: "magnifyingglass") }.tag(4)
-            AddonsView().id(resetTokens[3])
-                .tabItem { Label("Add-ons", systemImage: "puzzlepiece.extension.fill") }.tag(3)
+            LiveView().id("\(resetTokens[6])-\(spanish)")
+                .tabItem { Label(SXCopy.text("Live", "En directo"), systemImage: "dot.radiowaves.left.and.right") }.tag(6)
+            LibraryView().id("\(resetTokens[2])-\(spanish)")
+                .tabItem { Label(SXCopy.text("Library", "Biblioteca"), systemImage: "books.vertical.fill") }.tag(2)
+            NavigationStack { SearchView() }.id("\(resetTokens[4])-\(spanish)")
+                .tabItem { Label(SXCopy.text("Search", "Buscar"), systemImage: "magnifyingglass") }.tag(4)
+            AddonsView().id("\(resetTokens[3])-\(spanish)")
+                .tabItem { Label(SXCopy.text("Add-ons", "Complementos"), systemImage: "puzzlepiece.extension.fill") }.tag(3)
             SettingsView().id(resetTokens[5])
-                .tabItem { Label("Settings", systemImage: "gearshape.fill") }.tag(5)
+                .tabItem { Label(SXCopy.text("Settings", "Ajustes"), systemImage: "gearshape.fill") }.tag(5)
         }
         .tint(theme.accent)
         .onAppear { applyTabBarAccent() }

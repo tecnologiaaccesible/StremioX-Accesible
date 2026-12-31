@@ -17,11 +17,11 @@ struct LibraryView: View {
                 BrowseHeroBackdrop(model: focusModel, detailsBottom: 520)
                 ScrollView {
                     VStack(alignment: .leading, spacing: Theme.Space.md) {
-                        Text("Library").screenTitleStyle().padding(.horizontal, Theme.Space.screenEdge)
+                        Text(SXCopy.text("Library", "Biblioteca")).screenTitleStyle().padding(.horizontal, Theme.Space.screenEdge)
                         if let library = core.library {
                             filters(library.selectable)
                             if library.catalog.isEmpty {
-                                hint("Your library is empty. Add titles to your library in Stremio and they will show up here.")
+                                hint(SXCopy.text("Your library is empty. Add titles to your library in Stremio and they will show up here.", "Tu biblioteca está vacía. Añade títulos en Stremio para verlos aquí."))
                             } else {
                                 grid(library.catalog)
                             }

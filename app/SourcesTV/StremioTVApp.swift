@@ -2,6 +2,7 @@ import SwiftUI
 
 @main
 struct StremioTVApp: App {
+    @AppStorage(SXCopy.key) private var interfaceLanguage = "auto"
     @StateObject private var account = StremioAccount()
     @StateObject private var core = CoreBridge.shared
     @StateObject private var presenter = PlayerPresenter()
@@ -35,6 +36,7 @@ struct StremioTVApp: App {
                     RootView()   // player OR shell, never both, the only reliable tvOS focus isolation
                 }
             }
+            .environment(\.locale, SXCopy.usesSpanish(interfaceLanguage) ? Locale(identifier: "es_ES") : Locale(identifier: "en"))
             .environmentObject(account)
             .environmentObject(core)
             .environmentObject(presenter)
