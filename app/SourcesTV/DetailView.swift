@@ -159,12 +159,12 @@ struct DetailView: View {
         if let schedule = EPGSchedule(meta: m) {
             VStack(alignment: .leading, spacing: Theme.Space.sm) {
                 if let now = schedule.now {
-                    epgRow(eyebrow: "NOW",
+                    epgRow(eyebrow: SXCopy.text("NOW", "AHORA"),
                            title: now.episodeTitle,
-                           detail: schedule.next?.releasedDate.map { "until \(Self.epgTime.string(from: $0))" })
+                           detail: schedule.next?.releasedDate.map { (SXCopy.spanish ? "hasta las \(Self.epgTime.string(from: $0))" : "until \(Self.epgTime.string(from: $0))") })
                 }
                 if let next = schedule.next {
-                    epgRow(eyebrow: "NEXT",
+                    epgRow(eyebrow: SXCopy.text("NEXT", "A CONTINUACIÓN"),
                            title: next.episodeTitle,
                            detail: next.releasedDate.map { Self.epgTime.string(from: $0) })
                 }
@@ -210,7 +210,7 @@ struct DetailView: View {
     /// The red "LIVE" pill that marks a live channel (the live counterpart to the VOD trailer / Watch
     /// affordances this page drops).
     private var liveBadge: some View {
-        Text("LIVE")
+        Text(SXCopy.text("LIVE", "EN DIRECTO"))
             .font(Theme.Typography.eyebrow).tracking(1.5)
             .foregroundStyle(.white)
             .padding(.horizontal, 12).padding(.vertical, 6)
@@ -276,13 +276,13 @@ struct DetailView: View {
                         }
                         if primaryEpisode == nil {
                             Button(action: scrollToContent) {
-                                Label(type == "series" ? "Episodes" : "Watch",
+                                Label(type == "series" ? SXCopy.text("Episodes", "Episodios") : SXCopy.text("Watch", "Ver"),
                                       systemImage: type == "series" ? "list.bullet" : "play.fill")
                             }
                             .buttonStyle(PrimaryActionStyle())
                         } else {
                             Button(action: scrollToContent) {
-                                Label("Episodes", systemImage: "list.bullet")
+                                Label(SXCopy.text("Episodes", "Episodios"), systemImage: "list.bullet")
                             }
                             .buttonStyle(ChipButtonStyle())
                         }
@@ -306,9 +306,9 @@ struct DetailView: View {
     @ViewBuilder private func trailerChip(_ m: CoreMetaItem) -> some View {
         if let req = TrailerRequest.from(meta: m), let url = req.playableURL {
             Button {
-                presenter.request = PlaybackRequest(url: url, title: "\(m.name) — Trailer")
+                presenter.request = PlaybackRequest(url: url, title: (SXCopy.spanish ? "\(m.name) — Tráiler" : "\(m.name) — Trailer"))
             } label: {
-                Label("Trailer", systemImage: "film")
+                Label(SXCopy.text("Trailer", "Tráiler"), systemImage: "film")
             }
             .buttonStyle(ChipButtonStyle())
         }
@@ -357,9 +357,9 @@ struct DetailView: View {
     }
 
     private func primaryEpisodeLabel(_ video: CoreVideo, isResume: Bool) -> String {
-        let prefix = isResume ? "Resume" : "Play"
-        guard let season = video.season else { return "\(prefix) Episode \(video.episodeNumber)" }
-        return "\(prefix) S\(season) E\(video.episodeNumber)"
+        let prefix = isResume ? SXCopy.text("Resume", "Reanudar") : SXCopy.text("Play", "Reproducir")
+        guard let season = video.season else { return (SXCopy.spanish ? "\(prefix) Episodio \(video.episodeNumber)" : "\(prefix) Episode \(video.episodeNumber)") }
+        return (SXCopy.spanish ? "\(prefix) T\(season) E\(video.episodeNumber)" : "\(prefix) S\(season) E\(video.episodeNumber)")
     }
 
     private func seasonEpisodes(videos: [CoreVideo], season: Int) -> [CoreVideo] {
@@ -416,7 +416,7 @@ struct CoreSeasonedEpisodes: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: Theme.Space.md) {
-            RailHeader(eyebrow: "\(episodes.count) episode\(episodes.count == 1 ? "" : "s")", title: "Episodes")
+            RailHeader(eyebrow: "\(episodes.count) episode\(episodes.count == 1 ? "" : "s")", title: SXCopy.text("Episodes", "Episodios"))
 
             // Always render the season chips, even for a single season: they are the
             // only home of the bulk watched menu (long press), so hiding them left
@@ -429,16 +429,16 @@ struct CoreSeasonedEpisodes: View {
                                 .buttonStyle(ChipButtonStyle(selected: season == s))
                                 .contextMenu {
                                     Button { core.markSeasonWatched(s, true) } label: {
-                                        Label("Mark \(seasonLabel(s)) Watched", systemImage: "checkmark.circle")
+                                        Label((SXCopy.spanish ? "Marcar \(seasonLabel(s)) como vista" : "Mark \(seasonLabel(s)) Watched"), systemImage: "checkmark.circle")
                                     }
                                     Button { core.markSeasonWatched(s, false) } label: {
-                                        Label("Mark \(seasonLabel(s)) Unwatched", systemImage: "arrow.uturn.backward")
+                                        Label((SXCopy.spanish ? "Marcar \(seasonLabel(s)) como no vista" : "Mark \(seasonLabel(s)) Unwatched"), systemImage: "arrow.uturn.backward")
                                     }
                                     Button { core.markWatched(true) } label: {
-                                        Label("Mark Whole Series Watched", systemImage: "checkmark.circle.fill")
+                                        Label(SXCopy.text("Mark Whole Series Watched", "Marcar toda la serie como vista"), systemImage: "checkmark.circle.fill")
                                     }
                                     Button { core.markWatched(false) } label: {
-                                        Label("Mark Whole Series Unwatched", systemImage: "circle")
+                                        Label(SXCopy.text("Mark Whole Series Unwatched", "Marcar toda la serie como no vista"), systemImage: "circle")
                                     }
                                 }
                         }
@@ -448,12 +448,12 @@ struct CoreSeasonedEpisodes: View {
                             Image(systemName: "ellipsis")
                         }
                         .buttonStyle(ChipButtonStyle())
-                        .confirmationDialog("Mark watched", isPresented: $showBulkMenu, titleVisibility: .visible) {
-                            Button("\(seasonLabel(season)) watched") { core.markSeasonWatched(season, true) }
-                            Button("\(seasonLabel(season)) unwatched") { core.markSeasonWatched(season, false) }
-                            Button("Whole series watched") { core.markWatched(true) }
-                            Button("Whole series unwatched") { core.markWatched(false) }
-                            Button("Cancel", role: .cancel) {}
+                        .confirmationDialog(SXCopy.text("Mark watched", "Marcar como visto"), isPresented: $showBulkMenu, titleVisibility: .visible) {
+                            Button((SXCopy.spanish ? "\(seasonLabel(season)) vista" : "\(seasonLabel(season)) watched")) { core.markSeasonWatched(season, true) }
+                            Button((SXCopy.spanish ? "\(seasonLabel(season)) no vista" : "\(seasonLabel(season)) unwatched")) { core.markSeasonWatched(season, false) }
+                            Button(SXCopy.text("Whole series watched", "Serie completa vista")) { core.markWatched(true) }
+                            Button(SXCopy.text("Whole series unwatched", "Serie completa no vista")) { core.markWatched(false) }
+                            Button(SXCopy.text("Cancel", "Cancelar"), role: .cancel) {}
                         }
                     }
                     .padding(.horizontal, Theme.Space.screenEdge).padding(.vertical, Theme.Space.xs)
@@ -522,7 +522,7 @@ struct CoreSeasonedEpisodes: View {
         }
         .buttonStyle(RowFocusStyle())
         .contextMenu {
-            Button(isWatched ? "Mark as Unwatched" : "Mark as Watched") {
+            Button(isWatched ? SXCopy.text("Mark as Unwatched", "Marcar como no visto") : SXCopy.text("Mark as Watched", "Marcar como visto")) {
                 core.markVideoWatched(v, !isWatched)
             }
         }
@@ -568,9 +568,9 @@ struct CoreSeasonedEpisodes: View {
 
     private func episodeTitle(_ v: CoreVideo) -> String {
         let title = v.title ?? ""
-        return title.isEmpty ? "Episode \(v.episode ?? 0)" : title
+        return title.isEmpty ? (SXCopy.spanish ? "Episodio \(v.episode ?? 0)" : "Episode \(v.episode ?? 0)") : title
     }
-    private func seasonLabel(_ s: Int) -> String { s == 0 ? "Specials" : "Season \(s)" }
+    private func seasonLabel(_ s: Int) -> String { s == 0 ? SXCopy.text("Specials", "Especiales") : (SXCopy.spanish ? "Temporada \(s)" : "Season \(s)") }
 }
 
 /// Loads + shows the streams for one episode (engine `meta_details` with the episode as stream path).
@@ -606,7 +606,7 @@ struct CoreEpisodeStreams: View {
                                 .frame(maxWidth: 1000, alignment: .leading)
                         }
                     }
-                    CoreStreamList(title: "\(meta.name) · S\(season)·E\(video.episode ?? 0)",
+                    CoreStreamList(title: (SXCopy.spanish ? "\(meta.name) · T\(season)·E\(video.episode ?? 0)" : "\(meta.name) · S\(season)·E\(video.episode ?? 0)"),
                                    meta: PlaybackMeta(libraryId: meta.id, videoId: video.id, type: "series",
                                                       name: meta.name, poster: meta.poster,
                                                       season: video.season, episode: video.episode),
@@ -623,7 +623,7 @@ struct CoreEpisodeStreams: View {
     /// Season/episode, air date, then the show-level facts (runtime, rating, genres) for context.
     private var episodeMetaRow: some View {
         HStack(spacing: Theme.Space.md) {
-            Text("S\(season) · E\(video.episode ?? 0)")
+            Text((SXCopy.spanish ? "T\(season) · E\(video.episode ?? 0)" : "S\(season) · E\(video.episode ?? 0)"))
             if let released = video.released, released.count >= 10 { Text(String(released.prefix(10))) }
             if let rt = meta.runtime { Text(rt) }
             if let imdb = meta.imdbRating {
@@ -641,7 +641,7 @@ struct CoreEpisodeStreams: View {
 
     private var episodeTitle: String {
         let t = video.title ?? ""
-        return t.isEmpty ? "Episode \(video.episode ?? 0)" : t
+        return t.isEmpty ? (SXCopy.spanish ? "Episodio \(video.episode ?? 0)" : "Episode \(video.episode ?? 0)") : t
     }
 }
 
@@ -682,6 +682,7 @@ struct FullBleedBackdrop: View {
 /// The per-addon stream list from the engine: source filter chips + each addon's streams shown
 /// exactly as the addon labelled them (name + full description), with direct/debrid vs torrent.
 struct CoreStreamList: View {
+    @State private var laptopSource: LaptopSource?
     let title: String
     var meta: PlaybackMeta? = nil
     var episodes: [CoreVideo] = []               // the season's episodes (series only), for the player's Prev/Next/Episodes
@@ -724,11 +725,11 @@ struct CoreStreamList: View {
                         if watchReady {
                             // watchLabel derives from the EXACT stream this button plays, so it
                             // can never promise a quality it doesn't deliver.
-                            Label("Watch in \(StreamRanking.watchLabel(best))", systemImage: "play.fill")
+                            Label((SXCopy.spanish ? "Ver en \(StreamRanking.watchLabel(best))" : "Watch in \(StreamRanking.watchLabel(best))"), systemImage: "play.fill")
                         } else {
                             HStack(spacing: Theme.Space.sm) {
                                 ProgressView().tint(Theme.Palette.onAccent)
-                                Text("Finding best…  \(addons.loaded)/\(addons.total)")
+                                Text((SXCopy.spanish ? "Buscando la mejor fuente… \(addons.loaded)/\(addons.total)" : "Finding best…  \(addons.loaded)/\(addons.total)"))
                             }
                         }
                     }
@@ -739,10 +740,10 @@ struct CoreStreamList: View {
                     // The visible quality dropdown, two levels: resolution tier first (4K / 1080p /
                     // 720p / Others), then the flavors inside it (Dolby Vision · Remux, HDR · Atmos, …).
                     Button { showQualityPicker = true } label: {
-                        Label("Quality", systemImage: "chevron.up.chevron.down")
+                        Label(SXCopy.text("Quality", "Calidad"), systemImage: "chevron.up.chevron.down")
                     }
                     .buttonStyle(ChipButtonStyle())
-                    .confirmationDialog("Pick a quality", isPresented: $showQualityPicker, titleVisibility: .visible) {
+                    .confirmationDialog(SXCopy.text("Pick a quality", "Elige la calidad"), isPresented: $showQualityPicker, titleVisibility: .visible) {
                         ForEach(StreamRanking.tiers(groups), id: \.self) { tier in
                             Button(tier) {
                                 Task { @MainActor in
@@ -766,7 +767,7 @@ struct CoreStreamList: View {
                     }
 
                     Button { withAnimation { showAllSources.toggle() } } label: {
-                        Label(showAllSources ? "Hide sources" : "All sources · \(streamCount)",
+                        Label(showAllSources ? SXCopy.text("Hide sources", "Ocultar fuentes") : (SXCopy.spanish ? "Todas las fuentes · \(streamCount)" : "All sources · \(streamCount)"),
                               systemImage: showAllSources ? "chevron.up" : "list.bullet")
                     }
                     .buttonStyle(ChipButtonStyle(selected: showAllSources))
@@ -774,7 +775,7 @@ struct CoreStreamList: View {
                     LibraryChip()
                 }
                 if loadingAddons && addons.total > 0 {
-                    Text("Still finding more · \(addons.loaded)/\(addons.total) add-ons")
+                    Text((SXCopy.spanish ? "Buscando más fuentes · \(addons.loaded)/\(addons.total) complementos" : "Still finding more · \(addons.loaded)/\(addons.total) add-ons"))
                         .font(Theme.Typography.label).foregroundStyle(Theme.Palette.textTertiary)
                 }
                 if showAllSources {
@@ -782,9 +783,14 @@ struct CoreStreamList: View {
                     // LazyVStack so only on-screen rows are built: a popular title can return 2000+ sources,
                     // and a plain VStack instantiated them all at once, OOM-crashing the Apple TV mid-load.
                     LazyVStack(spacing: Theme.Space.sm) {
-                        ForEach(visible) { group in
-                            ForEach(Array(group.streams.enumerated()), id: \.offset) { _, stream in
-                                streamRow(group.addon, stream)
+                        ForEach(SourceSections.rows(visible)) { row in
+                            if let stream = row.stream {
+                                streamRow(row.label, stream)
+                            } else {
+                                Text(row.label)
+                                    .font(row.major ? .title2 : .headline)
+                                    .frame(maxWidth: .infinity, alignment: .leading)
+                                    .accessibilityAddTraits(.isHeader)
                             }
                         }
                     }
@@ -795,18 +801,21 @@ struct CoreStreamList: View {
                 Button {} label: {
                     HStack(spacing: Theme.Space.sm) {
                         ProgressView().tint(Theme.Palette.onAccent)
-                        Text(addons.total > 0 ? "Finding sources…  \(addons.loaded)/\(addons.total)" : "Finding sources…")
+                        Text(addons.total > 0 ? (SXCopy.spanish ? "Buscando fuentes… \(addons.loaded)/\(addons.total)" : "Finding sources…  \(addons.loaded)/\(addons.total)") : SXCopy.text("Finding sources…", "Buscando fuentes…"))
                     }
                 }
                 .buttonStyle(PrimaryActionStyle())
             } else {
                 // Done, nothing playable: a greyed (disabled-looking) button + an explanation. Focusable so Back works.
-                Button {} label: { Label("No sources found", systemImage: "exclamationmark.triangle") }
+                Button {} label: { Label(SXCopy.text("No sources found", "No se han encontrado fuentes"), systemImage: "exclamationmark.triangle") }
                     .buttonStyle(PrimaryActionStyle())
                     .opacity(0.55)
-                Text("None of your \(addons.total) add-on\(addons.total == 1 ? "" : "s") returned a playable source for this title.")
+                Text(SXCopy.spanish ? "Ningún complemento ha devuelto una fuente reproducible para este título." : "None of your \(addons.total) add-on\(addons.total == 1 ? "" : "s") returned a playable source for this title.")
                     .font(Theme.Typography.body).foregroundStyle(Theme.Palette.textSecondary)
             }
+        }
+        .fullScreenCover(item: $laptopSource) { source in
+            LaptopSaveView(source: source)
         }
         // Greedy width so the column never shrinks to its widest child. Without this, the Watch-Now state
         // (just two buttons + a status line, no full-width row yet) collapsed to button-width and an
@@ -821,7 +830,7 @@ struct CoreStreamList: View {
     /// Resolution dropdown for the Watch button (long-press): the best source at each available quality.
     @ViewBuilder private func resolutionMenu(_ groups: [CoreStreamSourceGroup]) -> some View {
         ForEach(StreamRanking.resolutionOptions(groups), id: \.label) { opt in
-            Button { play(opt.stream) } label: { Label("Watch in \(opt.label)", systemImage: "play.fill") }
+            Button { play(opt.stream) } label: { Label((SXCopy.spanish ? "Ver en \(opt.label)" : "Watch in \(opt.label)"), systemImage: "play.fill") }
         }
     }
 
@@ -849,7 +858,7 @@ struct CoreStreamList: View {
     private func filterBar(_ groups: [CoreStreamSourceGroup], total: Int) -> some View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: Theme.Space.sm) {
-                Button { sourceFilter = nil } label: { Text("All (\(total))") }
+                Button { sourceFilter = nil } label: { Text((SXCopy.spanish ? "Todas (\(total))" : "All (\(total))")) }
                     .buttonStyle(ChipButtonStyle(selected: sourceFilter == nil))
                 ForEach(groups) { group in
                     Button { sourceFilter = group.addon } label: { Text("\(group.addon) (\(group.streams.count))") }
@@ -860,12 +869,33 @@ struct CoreStreamList: View {
         }
     }
 
+    private func spokenSource(_ addon: String, _ stream: CoreStream) -> Text {
+        let parts: [String?] = [addon, stream.isTorrent ? "Torrent" : nil,
+                                stream.name, stream.description]
+        let label = parts.compactMap { $0 }
+            .flatMap { $0.split(whereSeparator: { $0.isNewline }) }
+            .map { String($0) }.joined(separator: ", ")
+        return Text(verbatim: label)
+    }
+
     @ViewBuilder private func streamRow(_ addon: String, _ stream: CoreStream) -> some View {
         if stream.playableURL != nil {
             Button { play(stream) } label: { streamLabel(addon, stream, enabled: true) }
                 .buttonStyle(RowFocusStyle())
+                .accessibilityLabel(spokenSource(addon, stream))
+                .accessibilityHint(Text(SXCopy.text("Play this source", "Reproduce esta fuente")))
+                .contextMenu {
+                    if !stream.isTorrent, let url = stream.playableURL, url.scheme?.lowercased() == "https" {
+                        Button(SXCopy.text("Save to laptop", "Guardar en el portátil")) {
+                            laptopSource = LaptopSource(url: url, title: title, headers: stream.requestHeaders ?? [:])
+                        }
+                    }
+                }
         } else {
-            streamLabel(addon, stream, enabled: false)   // external/youtube, not playable in-app
+            streamLabel(addon, stream, enabled: false)
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(spokenSource(addon, stream))
+                .accessibilityValue(Text(SXCopy.text("Cannot play in this app", "No se puede reproducir en esta aplicación")))   // external/youtube, not playable in-app
                 .background(Theme.Palette.surface1.opacity(0.5),
                             in: RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous))
         }
@@ -942,7 +972,7 @@ struct LibraryChip: View {
                 core.addDetailToLibrary()
             }
         } label: {
-            Label(saved ? "In Library" : "Add to Library",
+            Label(saved ? SXCopy.text("In Library", "En la biblioteca") : SXCopy.text("Add to Library", "Añadir a la biblioteca"),
                   systemImage: saved ? "bookmark.fill" : "bookmark")
         }
         .buttonStyle(ChipButtonStyle(selected: saved))

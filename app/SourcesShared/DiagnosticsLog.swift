@@ -6,6 +6,11 @@ import Foundation
 /// which made remote debugging of device-only bugs (the HDR display switch)
 /// effectively impossible; this file is the escape hatch.
 enum DiagnosticsLog {
+    #if os(tvOS) && !DEBUG
+    // Keep diagnostic file writes out of distributed tvOS builds.
+    static func logSync(_ category: String, _ message: String) {}
+    static func log(_ category: String, _ message: String) {}
+    #else
     private static let queue = DispatchQueue(label: "stremiox.diaglog", qos: .utility)
     private static let byteLimit: UInt64 = 512 * 1024
 
@@ -51,4 +56,5 @@ enum DiagnosticsLog {
         }
         try? handle.write(contentsOf: data)
     }
+    #endif
 }

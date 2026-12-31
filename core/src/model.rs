@@ -22,6 +22,8 @@ use stremio_core::types::{
     profile::Profile, resource::MetaItemPreview, search_history::SearchHistoryBucket,
     server_urls::ServerUrlsBucket, streams::StreamsBucket,
 };
+use stremio_core::types::content_settings::ContentSettingsBucket;
+use stremio_core::types::stream_presets::StreamPresetsBucket;
 use stremio_core::Model;
 
 use crate::env::TvosEnv;
@@ -50,6 +52,8 @@ impl TvosModel {
         profile: Profile,
         library: LibraryBucket,
         streams: StreamsBucket,
+        content_settings: ContentSettingsBucket,
+        stream_presets: StreamPresetsBucket,
         streaming_server_urls: ServerUrlsBucket,
         notifications: NotificationsBucket,
         search_history: SearchHistoryBucket,
@@ -68,6 +72,8 @@ impl TvosModel {
                 profile,
                 library,
                 streams,
+                content_settings,
+                stream_presets,
                 streaming_server_urls,
                 notifications,
                 search_history,

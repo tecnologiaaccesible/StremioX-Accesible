@@ -42,9 +42,9 @@ struct TrackPreferences: Equatable {
 
         var label: String {
             switch self {
-            case .off:    return "Off"
-            case .forced: return "Forced only"
-            case .always: return "Always on"
+            case .off:    return SXCopy.text("Off", "Desactivado")
+            case .forced: return SXCopy.text("Forced only", "Solo forzados")
+            case .always: return SXCopy.text("Always on", "Siempre")
             }
         }
     }
@@ -59,11 +59,11 @@ struct TrackPreferences: Equatable {
     }
 
     /// Curated language choices for the settings UI (id is the stored ISO code).
-    static let commonLanguages: [(id: String, label: String)] = [
-        ("en", "English"), ("es", "Spanish"), ("fr", "French"), ("de", "German"),
-        ("it", "Italian"), ("pt", "Portuguese"), ("hi", "Hindi"), ("ja", "Japanese"),
-        ("ko", "Korean"), ("zh", "Chinese"), ("ar", "Arabic"), ("ru", "Russian"),
-    ]
+    static var commonLanguages: [(id: String, label: String)] { [
+        ("en", SXCopy.text("English", "Inglés")), ("es", SXCopy.text("Spanish", "Español")), ("fr", SXCopy.text("French", "Francés")), ("de", SXCopy.text("German", "Alemán")),
+        ("it", SXCopy.text("Italian", "Italiano")), ("pt", SXCopy.text("Portuguese", "Portugués")), ("hi", "Hindi"), ("ja", SXCopy.text("Japanese", "Japonés")),
+        ("ko", SXCopy.text("Korean", "Coreano")), ("zh", SXCopy.text("Chinese", "Chino")), ("ar", SXCopy.text("Arabic", "Árabe")), ("ru", SXCopy.text("Russian", "Ruso")),
+    ] }
 
     /// The device's preferred languages as ISO codes, deduplicated, used as the default.
     static var deviceLanguages: [String] {

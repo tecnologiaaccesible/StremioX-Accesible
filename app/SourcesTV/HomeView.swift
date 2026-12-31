@@ -96,6 +96,7 @@ struct RailHeader: View {
         VStack(alignment: .leading, spacing: 6) {
             if let eyebrow { Text(eyebrow).eyebrowStyle() }
             Text(title).sectionTitleStyle()
+                .accessibilityAddTraits(.isHeader)
         }
         .padding(.horizontal, Theme.Space.screenEdge)
     }
@@ -117,7 +118,7 @@ struct CoreContinueWatchingRow: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: Theme.Space.md) {
-            RailHeader(eyebrow: "Pick up where you left off", title: "Continue Watching")
+            RailHeader(eyebrow: SXCopy.text("Pick up where you left off", "Retoma el vídeo donde lo dejaste"), title: SXCopy.text("Continue Watching", "Seguir viendo"))
             ScrollView(.horizontal, showsIndicators: false) {
                 LazyHStack(alignment: .top, spacing: Theme.Space.lg) {
                     ForEach(items) { item in
@@ -191,7 +192,7 @@ struct CoreCatalogRowView: View {
 struct LoadingRail: View {
     var body: some View {
         VStack(alignment: .leading, spacing: Theme.Space.md) {
-            RailHeader(title: "Loading your library")
+            RailHeader(title: SXCopy.text("Loading your library", "Cargando tu biblioteca"))
             ScrollView(.horizontal, showsIndicators: false) {
                 LazyHStack(spacing: Theme.Space.lg) {
                     ForEach(0..<6, id: \.self) { _ in

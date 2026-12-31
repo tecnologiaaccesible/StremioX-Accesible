@@ -68,7 +68,7 @@ struct TVPlayerView: View {
     @State private var hasStartedPlaying = false
     @State private var loadTimeout: Task<Void, Never>?
     @State private var autoRetryCount = 0              // bounded auto-recovery attempts before the error overlay
-    @State private var reconnecting = false            // showing the "Reconnecting…" auto-retry state
+    @State private var reconnecting = false            // showing the SXCopy.text("Reconnecting…", "Reconectando…") auto-retry state
     @State private var autoRetryTask: Task<Void, Never>?
     private let maxAutoRetries = 2                     // transient source hiccups recover; a dead link still falls through fast
     private let autoRetryBackoff = 1.2                 // seconds between auto-retries
@@ -112,11 +112,12 @@ struct TVPlayerView: View {
     @State private var loadedEpisodes: [CoreVideo] = []
     @State private var curIsTorrent = false             // current stream is a torrent (switches/auto-next update it)
     @State private var curIsLive = false                // current stream is live HLS/IPTV (switches/auto-next update it)
-    @State private var torrentStatus: String?           // live warm-up line ("Connecting to peers · 12 connected")
+    @State private var torrentStatus: String?           // live warm-up line (SXCopy.text("Connecting to peers · 12 connected", "Conectando con otros usuarios · 12 conectados"))
     @State private var torrentWarmupsUsed = 0           // bounded warm-up rounds before the error overlay
     @State private var playSpeed = 1.0                  // mpv playback speed (sticky for the session)
     @State private var showStats = false                // live playback info overlay
     @State private var statsRows: [(String, String)] = []
+    @State private var laptopSource: LaptopSource?
     @State private var showStreamQR = false             // QR overlay sharing the playing link to a phone
 
     /// Which on-screen control is currently highlighted (driven by remote left/right, not SwiftUI focus).
@@ -220,10 +221,10 @@ struct TVPlayerView: View {
                         Text(torrentStatus)
                             .font(Theme.Typography.label).foregroundStyle(Theme.Palette.textSecondary)
                     } else if reconnecting {
-                        Text(isCurrentLiveStream ? "Reconnecting live stream…" : "Reconnecting…  (\(autoRetryCount)/\(maxAutoRetries))")
+                        Text(isCurrentLiveStream ? SXCopy.text("Reconnecting live stream…", "Reconectando con la emisión en directo…") : (SXCopy.spanish ? "Reconectando… (\(autoRetryCount)/\(maxAutoRetries))" : "Reconnecting…  (\(autoRetryCount)/\(maxAutoRetries))"))
                             .font(Theme.Typography.label).foregroundStyle(Theme.Palette.textSecondary)
                     } else if sourceHops > 0, !hasStartedPlaying {
-                        Text("Source failed, trying another…  (\(sourceHops)/\(maxSourceHops))")
+                        Text((SXCopy.spanish ? "La fuente ha fallado. Probando otra… (\(sourceHops)/\(maxSourceHops))" : "Source failed, trying another…  (\(sourceHops)/\(maxSourceHops))"))
                             .font(Theme.Typography.label).foregroundStyle(Theme.Palette.textSecondary)
                     }
                 }
@@ -235,8 +236,11 @@ struct TVPlayerView: View {
             if controlsHidden, let seg = currentSkip { skipPill(seg) }
             if showStats, !loadFailed { statsOverlay }
             if showStreamQR, let link = shareLink {
-                StreamLinkQRView(title: isTorrentPlayback ? "Magnet link" : "Stream link", link: link)
+                StreamLinkQRView(title: isTorrentPlayback ? SXCopy.text("Magnet link", "Enlace magnet") : SXCopy.text("Stream link", "Enlace de reproducción"), link: link)
             }
+        }
+        .fullScreenCover(item: $laptopSource) { source in
+            LaptopSaveView(source: source)
         }
         .onAppear {
             if curURL == nil {   // seed from initial request
@@ -594,7 +598,7 @@ struct TVPlayerView: View {
         HStack(spacing: Theme.Space.md) {
             HStack(spacing: 9) {
                 Circle().fill(Theme.Palette.danger).frame(width: 12, height: 12)
-                Text("LIVE").font(.callout.weight(.heavy)).foregroundStyle(Theme.Palette.textPrimary).tracking(1.5)
+                Text(SXCopy.text("LIVE", "EN DIRECTO")).font(.callout.weight(.heavy)).foregroundStyle(Theme.Palette.textPrimary).tracking(1.5)
             }
             .padding(.horizontal, 14).padding(.vertical, 8)
             .background(.black.opacity(0.4), in: Capsule())
@@ -609,10 +613,31 @@ struct TVPlayerView: View {
 
     /// Circular control, highlighted (ember fill + lift) when it is the selected control. Visual only;
     /// activation is driven by the remote handler, not a tap.
+    private func controlLabel(_ control: Control) -> String {
+        switch control {
+        case .close: return SXCopy.text("Back", "Volver")
+        case .scrub: return SXCopy.text("Playback position", "Posición de reproducción")
+        case .restart: return SXCopy.text("Play from start", "Reproducir desde el principio")
+        case .back: return SXCopy.text("Go back 10 seconds", "Retroceder 10 segundos")
+        case .play: return isPaused ? SXCopy.text("Play", "Reproducir") : SXCopy.text("Pause", "Pausar")
+        case .fwd: return SXCopy.text("Go forward 10 seconds", "Avanzar 10 segundos")
+        case .audio: return "Audio"
+        case .subs: return SXCopy.text("Subtitles", "Subtítulos")
+        case .aspect: return SXCopy.text("Aspect ratio", "Relación de aspecto")
+        case .playback: return SXCopy.text("Playback speed", "Velocidad de reproducción")
+        case .prev: return SXCopy.text("Previous episode", "Episodio anterior")
+        case .next: return SXCopy.text("Next episode", "Episodio siguiente")
+        case .episodes: return SXCopy.text("Episodes", "Episodios")
+        case .sources: return SXCopy.text("Sources", "Fuentes")
+        case .settings: return SXCopy.text("Player settings", "Ajustes del reproductor")
+        }
+    }
+
     private func ctrlButton(_ c: Control, _ icon: String, big: Bool = false) -> some View {
         let sel = (selected == c)
         let d: CGFloat = big ? 92 : 64
         return Image(systemName: icon)
+            .accessibilityLabel(Text(controlLabel(c)))
             .font(.system(size: big ? 38 : 26, weight: .semibold))
             .foregroundStyle(sel ? Theme.Palette.canvas : Theme.Palette.textPrimary)
             .frame(width: d, height: d)
@@ -638,17 +663,17 @@ struct TVPlayerView: View {
         switch panelKind {
         case .audio:
             var rows = groupedTrackRows(audioTracks) { coordinator.player?.setAudioTrack($0); refreshTracksSoon() }
-            rows.append(OptionRow(label: "Audio Settings", detail: "›") { openPanel(.audioSettings) })
+            rows.append(OptionRow(label: SXCopy.text("Audio Settings", "Ajustes de audio"), detail: "›") { openPanel(.audioSettings) })
             return rows
         case .audioSettings:
             let now = String(format: "%+.1fs", audioDelay)
-            var rows = [OptionRow(label: "Sync", isHeader: true),
-                        OptionRow(label: "Earlier  −0.1s", detail: now) { adjustAudioDelay(-0.1) },
-                        OptionRow(label: "Later  +0.1s", detail: now) { adjustAudioDelay(0.1) }]
-            if audioDelay != 0 { rows.append(OptionRow(label: "Reset") { adjustAudioDelay(-audioDelay) }) }
+            var rows = [OptionRow(label: SXCopy.text("Sync", "Sincronización"), isHeader: true),
+                        OptionRow(label: SXCopy.text("Earlier  −0.1s", "Adelantar 0,1 s"), detail: now) { adjustAudioDelay(-0.1) },
+                        OptionRow(label: SXCopy.text("Later  +0.1s", "Retrasar 0,1 s"), detail: now) { adjustAudioDelay(0.1) }]
+            if audioDelay != 0 { rows.append(OptionRow(label: SXCopy.text("Reset", "Restablecer")) { adjustAudioDelay(-audioDelay) }) }
             return rows
         case .subtitles:
-            var rows = [OptionRow(label: "Off", isSelected: subtitleTracks.allSatisfy { !$0.selected }) {
+            var rows = [OptionRow(label: SXCopy.text("Off", "Desactivado"), isSelected: subtitleTracks.allSatisfy { !$0.selected }) {
                 coordinator.player?.setSubtitleTrack(-1); refreshTracksSoon()
             }]
             rows += groupedTrackRows(subtitleTracks) { coordinator.player?.setSubtitleTrack($0); refreshTracksSoon() }
@@ -656,7 +681,7 @@ struct TVPlayerView: View {
             // into mpv and it joins the embedded list above; its add-on row disappears.
             let available = addonSubs.filter { !addedSubURLs.contains($0.url) }
             if !available.isEmpty {
-                rows.append(OptionRow(label: "From add-ons", isHeader: true))
+                rows.append(OptionRow(label: SXCopy.text("From add-ons", "De los complementos"), isHeader: true))
                 for sub in available.prefix(30) {
                     rows.append(OptionRow(label: langName(sub.lang), detail: sub.addonName) {
                         coordinator.player?.addExternalSubtitle(url: sub.url,
@@ -667,37 +692,37 @@ struct TVPlayerView: View {
                     })
                 }
             }
-            rows.append(OptionRow(label: "Subtitle Settings", detail: "›") { openPanel(.subtitleSettings) })
+            rows.append(OptionRow(label: SXCopy.text("Subtitle Settings", "Ajustes de subtítulos"), detail: "›") { openPanel(.subtitleSettings) })
             return rows
         case .subtitleSettings:
             let now = String(format: "%+.1fs", subDelay)
-            var rows = [OptionRow(label: "Sync", isHeader: true),
-                        OptionRow(label: "Earlier  −0.1s", detail: now) { adjustSubDelay(-0.1) },
-                        OptionRow(label: "Later  +0.1s", detail: now) { adjustSubDelay(0.1) }]
-            if subDelay != 0 { rows.append(OptionRow(label: "Reset") { adjustSubDelay(-subDelay) }) }
-            rows.append(OptionRow(label: "Font", isHeader: true))
+            var rows = [OptionRow(label: SXCopy.text("Sync", "Sincronización"), isHeader: true),
+                        OptionRow(label: SXCopy.text("Earlier  −0.1s", "Adelantar 0,1 s"), detail: now) { adjustSubDelay(-0.1) },
+                        OptionRow(label: SXCopy.text("Later  +0.1s", "Retrasar 0,1 s"), detail: now) { adjustSubDelay(0.1) }]
+            if subDelay != 0 { rows.append(OptionRow(label: SXCopy.text("Reset", "Restablecer")) { adjustSubDelay(-subDelay) }) }
+            rows.append(OptionRow(label: SXCopy.text("Font", "Tipo de letra"), isHeader: true))
             for f in SubtitleStyle.fonts { rows.append(OptionRow(label: f.label, isSelected: subFont == f.id) { setSubtitleFont(f.id) }) }
-            rows.append(OptionRow(label: "Size", isHeader: true))
+            rows.append(OptionRow(label: SXCopy.text("Size", "Tamaño"), isHeader: true))
             for s in SubtitleStyle.sizes { rows.append(OptionRow(label: s.label, isSelected: subSize == s.id) { setSubtitleSize(s.id) }) }
             let scalePct = "\(Int((subSizeScale * 100).rounded()))%"
-            rows.append(OptionRow(label: "Smaller  −", detail: scalePct) { adjustSubScale(-1) })
-            rows.append(OptionRow(label: "Bigger  +", detail: scalePct) { adjustSubScale(1) })
-            rows.append(OptionRow(label: "Colour", isHeader: true))
+            rows.append(OptionRow(label: SXCopy.text("Smaller  −", "Reducir −"), detail: scalePct) { adjustSubScale(-1) })
+            rows.append(OptionRow(label: SXCopy.text("Bigger  +", "Ampliar +"), detail: scalePct) { adjustSubScale(1) })
+            rows.append(OptionRow(label: SXCopy.text("Colour", "Color"), isHeader: true))
             for c in SubtitleStyle.colors { rows.append(OptionRow(label: c.label, isSelected: subColor == c.id) { setSubtitleColor(c.id) }) }
-            rows.append(OptionRow(label: "Background", isHeader: true))
+            rows.append(OptionRow(label: SXCopy.text("Background", "Fondo"), isHeader: true))
             for b in SubtitleStyle.backgrounds { rows.append(OptionRow(label: b.label, isSelected: subBackground == b.id) { setSubtitleBackground(b.id) }) }
             return rows
         case .aspect:
             let mode = coordinator.player?.videoSizeMode ?? "original"
             return [
-                OptionRow(label: "Fit  ·  default", isSelected: mode == "original") { coordinator.player?.setVideoSize("original") },
-                OptionRow(label: "Fill  ·  crop to screen", isSelected: mode == "fill" || mode == "zoom") { coordinator.player?.setVideoSize("fill") },
-                OptionRow(label: "Stretch  ·  fill, distort", isSelected: mode == "stretch") { coordinator.player?.setVideoSize("stretch") },
+                OptionRow(label: SXCopy.text("Fit  ·  default", "Ajustar · por defecto"), isSelected: mode == "original") { coordinator.player?.setVideoSize("original") },
+                OptionRow(label: SXCopy.text("Fill  ·  crop to screen", "Rellenar · recortar a pantalla"), isSelected: mode == "fill" || mode == "zoom") { coordinator.player?.setVideoSize("fill") },
+                OptionRow(label: SXCopy.text("Stretch  ·  fill, distort", "Estirar · deforma la imagen"), isSelected: mode == "stretch") { coordinator.player?.setVideoSize("stretch") },
             ]
         case .playback:
-            var rows: [OptionRow] = [OptionRow(label: "Speed", isHeader: true)]
+            var rows: [OptionRow] = [OptionRow(label: SXCopy.text("Speed", "Velocidad"), isHeader: true)]
             for s in [0.5, 0.75, 1.0, 1.25, 1.5, 2.0] {
-                rows.append(OptionRow(label: s == 1.0 ? "Normal  ·  1×" : "\(s.formatted())×",
+                rows.append(OptionRow(label: s == 1.0 ? SXCopy.text("Normal  ·  1×", "Normal · 1×") : "\(s.formatted())×",
                                       isSelected: abs(playSpeed - s) < 0.01) {
                     playSpeed = s
                     coordinator.player?.setSpeed(s)
@@ -730,7 +755,7 @@ struct TVPlayerView: View {
             } else {
                 rows.append(OptionRow(label: langName(code), isHeader: true))
                 for (i, t) in ts.enumerated() {
-                    rows.append(OptionRow(label: t.title.isEmpty ? "Track \(i + 1)" : t.title, isSelected: t.selected) { select(t.id) })
+                    rows.append(OptionRow(label: t.title.isEmpty ? (SXCopy.spanish ? "Pista \(i + 1)" : "Track \(i + 1)") : t.title, isSelected: t.selected) { select(t.id) })
                 }
             }
         }
@@ -739,8 +764,8 @@ struct TVPlayerView: View {
 
     private func langName(_ code: String) -> String {
         let c = code.lowercased()
-        if c.isEmpty || c == "und" { return "Unknown" }
-        return Locale.current.localizedString(forLanguageCode: c)?.capitalized ?? code.uppercased()
+        if c.isEmpty || c == "und" { return SXCopy.text("Unknown", "Desconocido") }
+        return (SXCopy.spanish ? Locale(identifier: "es_ES") : Locale(identifier: "en")).localizedString(forLanguageCode: c)?.capitalized ?? code.uppercased()
     }
 
     // MARK: - Source switching (swap to another loaded source without leaving the player)
@@ -762,7 +787,7 @@ struct TVPlayerView: View {
         var count = 0
         let groups = core.streamGroups()
         if groups.isEmpty {
-            return [OptionRow(label: "Loading sources…", isHeader: true)]
+            return [OptionRow(label: SXCopy.text("Loading sources…", "Cargando fuentes…"), isHeader: true)]
         }
         for group in groups {
             // Score each stream ONCE; the old sort recomputed the (string-heavy)
@@ -802,7 +827,7 @@ struct TVPlayerView: View {
         if handoffEligible, let url = curURL {
             let players = ExternalPlayers.menu()
             if !players.isEmpty {
-                rows.append(OptionRow(label: "Play in", isHeader: true))
+                rows.append(OptionRow(label: SXCopy.text("Play in", "Reproducir en"), isHeader: true))
                 for player in players {
                     rows.append(OptionRow(label: player.name, detail: "›") {
                         saveProgress(at: currentTime)
@@ -813,23 +838,30 @@ struct TVPlayerView: View {
                 }
             }
         }
-        rows.append(OptionRow(label: "Decoder", isHeader: true))
+        rows.append(OptionRow(label: SXCopy.text("Decoder", "Descodificador"), isHeader: true))
         let hw = coordinator.player?.hardwareDecoding ?? true
-        rows.append(OptionRow(label: "Hardware  ·  default", isSelected: hw) {
+        rows.append(OptionRow(label: SXCopy.text("Hardware  ·  default", "Por hardware · por defecto"), isSelected: hw) {
             coordinator.player?.setHardwareDecoding(true)
         })
-        rows.append(OptionRow(label: "Software  ·  if video misbehaves", isSelected: !hw) {
+        rows.append(OptionRow(label: SXCopy.text("Software  ·  if video misbehaves", "Por software · si falla el vídeo"), isSelected: !hw) {
             coordinator.player?.setHardwareDecoding(false)
         })
-        rows.append(OptionRow(label: "Info", isHeader: true))
-        rows.append(OptionRow(label: showStats ? "Hide playback info" : "Show playback info",
+        rows.append(OptionRow(label: SXCopy.text("Info", "Información"), isHeader: true))
+        rows.append(OptionRow(label: showStats ? SXCopy.text("Hide playback info", "Ocultar información de reproducción") : SXCopy.text("Show playback info", "Mostrar información de reproducción"),
                               isSelected: showStats) {
             showStats.toggle()
             withAnimation { showOptions = false }
         })
+        if !isTorrentPlayback, !isCurrentLiveStream, let current = curURL,
+           current.scheme?.lowercased() == "https" {
+            rows.append(OptionRow(label: SXCopy.text("Save to laptop", "Guardar en el portátil")) {
+                closePanel()
+                laptopSource = LaptopSource(url: current, title: curTitle, headers: curHeaders ?? [:])
+            })
+        }
         if shareLink != nil {
-            rows.append(OptionRow(label: isTorrentPlayback ? "Magnet link  ·  QR for your phone"
-                                                           : "Stream link  ·  QR for your phone") {
+            rows.append(OptionRow(label: isTorrentPlayback ? SXCopy.text("Magnet link  ·  QR for your phone", "Enlace magnet · QR para el móvil")
+                                                           : SXCopy.text("Stream link  ·  QR for your phone", "Enlace de reproducción · QR para el móvil")) {
                 withAnimation { showOptions = false }
                 showStreamQR = true
             })
@@ -845,7 +877,7 @@ struct TVPlayerView: View {
         let name = firstLine(s.name)
         if !name.isEmpty { return name }
         let desc = firstLine(s.description)
-        return desc.isEmpty ? "Source" : desc
+        return desc.isEmpty ? SXCopy.text("Source", "Fuente") : desc
     }
 
     /// Hand a stream to mpv, routing header-gated HTTP streams through the embedded server's
@@ -962,14 +994,14 @@ struct TVPlayerView: View {
     private var panelTitle: String {
         switch panelKind {
         case .audio:            return "Audio"
-        case .audioSettings:    return "Audio Settings"
-        case .subtitles:        return "Subtitles"
-        case .subtitleSettings: return "Subtitle Settings"
-        case .aspect:           return "Aspect Ratio"
-        case .playback:         return "Playback"
-        case .episodes:         return "Episodes"
-        case .sources:          return "Sources"
-        case .playerSettings:   return "Player Settings"
+        case .audioSettings:    return SXCopy.text("Audio Settings", "Ajustes de audio")
+        case .subtitles:        return SXCopy.text("Subtitles", "Subtítulos")
+        case .subtitleSettings: return SXCopy.text("Subtitle Settings", "Ajustes de subtítulos")
+        case .aspect:           return SXCopy.text("Aspect Ratio", "Relación de aspecto")
+        case .playback:         return SXCopy.text("Playback", "Reproducción")
+        case .episodes:         return SXCopy.text("Episodes", "Episodios")
+        case .sources:          return SXCopy.text("Sources", "Fuentes")
+        case .playerSettings:   return SXCopy.text("Player Settings", "Ajustes del reproductor")
         }
     }
 
@@ -1095,14 +1127,14 @@ struct TVPlayerView: View {
             Theme.Palette.canvas.opacity(0.94).ignoresSafeArea()
             VStack(spacing: Theme.Space.md) {
                 Image(systemName: "exclamationmark.triangle.fill").font(.system(size: 60)).foregroundStyle(Theme.Palette.danger)
-                Text(sourceHops > 0 ? "Tried \(sourceHops + 1) sources, none worked" : "This source didn't load")
+                Text(sourceHops > 0 ? (SXCopy.spanish ? "Se han probado \(sourceHops + 1) fuentes sin éxito" : "Tried \(sourceHops + 1) sources, none worked") : SXCopy.text("This source didn't load", "No se ha podido cargar esta fuente"))
                     .font(Theme.Typography.sectionTitle).foregroundStyle(Theme.Palette.textPrimary)
                 Text(loadErrorMsg.isEmpty
-                     ? "It may still be downloading on your source, offline, or an unsupported link."
-                     : "It may be unavailable, offline, or unsupported.  (\(loadErrorMsg))")
+                     ? SXCopy.text("It may still be downloading on your source, offline, or an unsupported link.", "Es posible que la descarga siga en curso, que la fuente esté desconectada o que el enlace no sea compatible.")
+                     : (SXCopy.spanish ? "La fuente podría no estar disponible o ser incompatible. (\(loadErrorMsg))" : "It may be unavailable, offline, or unsupported.  (\(loadErrorMsg))"))
                     .font(Theme.Typography.body).foregroundStyle(Theme.Palette.textSecondary)
                     .multilineTextAlignment(.center).frame(maxWidth: 900)
-                Text("Select = choose another source    ·    Play/Pause = retry    ·    Menu = back")
+                Text(SXCopy.text("Select = choose another source    ·    Play/Pause = retry    ·    Menu = back", "Seleccionar para cambiar de fuente · Reproducir o pausar para reintentar · Menú para volver"))
                     .font(Theme.Typography.label).foregroundStyle(Theme.Palette.textTertiary).padding(.top, Theme.Space.xs)
             }
             .padding(Theme.Space.screenEdge)
@@ -1145,7 +1177,7 @@ struct TVPlayerView: View {
             // falling back to the error overlay once candidates run out.
             DiagnosticsLog.log("player", "stall recovery exhausted")
             if hopToNextSource(reason: "stall budget exhausted") { return }
-            loadErrorMsg = "Playback kept stalling on this source."
+            loadErrorMsg = SXCopy.text("Playback kept stalling on this source.", "La reproducción se interrumpe con esta fuente.")
             withAnimation { loadFailed = true }
             return
         }
@@ -1169,7 +1201,7 @@ struct TVPlayerView: View {
                 return
             }
             if hopToNextSource(reason: "load timeout") { return }
-            if loadErrorMsg.isEmpty { loadErrorMsg = "Timed out, the source never started." }
+            if loadErrorMsg.isEmpty { loadErrorMsg = SXCopy.text("Timed out, the source never started.", "Se ha agotado el tiempo de espera al iniciar la reproducción.") }
             withAnimation { loadFailed = true }
         }
     }
@@ -1184,7 +1216,7 @@ struct TVPlayerView: View {
             guard !Task.isCancelled, !hasStartedPlaying, !loadFailed else { return }
             DiagnosticsLog.log("player", "recovery deadline \(Int(maxRecoverySeconds))s reached after \(sourceHops) hops, giving up")
             loadTimeout?.cancel(); autoRetryTask?.cancel(); stallWatchdog?.cancel()
-            if loadErrorMsg.isEmpty { loadErrorMsg = "Couldn't start playback after trying several sources." }
+            if loadErrorMsg.isEmpty { loadErrorMsg = SXCopy.text("Couldn't start playback after trying several sources.", "No se ha podido iniciar la reproducción tras probar varias fuentes.") }
             withAnimation { loadFailed = true }
         }
     }
@@ -1222,7 +1254,7 @@ struct TVPlayerView: View {
         guard torrentWarmupsUsed < 2, let u = curURL, u.pathComponents.count >= 2 else {
             reconnecting = false; torrentStatus = nil
             if hopToNextSource(reason: "torrent warm-up exhausted") { return }
-            if loadErrorMsg.isEmpty { loadErrorMsg = "The torrent never started sending data. Try another source." }
+            if loadErrorMsg.isEmpty { loadErrorMsg = SXCopy.text("The torrent never started sending data. Try another source.", "El torrent no ha enviado datos. Prueba otra fuente.") }
             withAnimation { loadFailed = true }
             return
         }
@@ -1230,7 +1262,7 @@ struct TVPlayerView: View {
         let hash = u.pathComponents[1]
         buffering = true
         withAnimation { reconnecting = true }
-        torrentStatus = "Starting torrent…"
+        torrentStatus = SXCopy.text("Starting torrent…", "Iniciando torrent…")
         plog.info("torrent warm-up round \(torrentWarmupsUsed) for \(hash, privacy: .public)")
         DiagnosticsLog.log("player", "torrent warm-up round \(torrentWarmupsUsed) for \(hash)")
         loadTimeout?.cancel()
@@ -1243,7 +1275,7 @@ struct TVPlayerView: View {
                     DiagnosticsLog.log("torrent", "stats \(hash.prefix(8)): peers=\(stats.peers ?? -1) conn=\(stats.swarmConnections ?? -1) tries=\(stats.connectionTries ?? -1) searching=\(String(describing: stats.peerSearchRunning)) down=\(Int(stats.downloaded ?? -1)) speed=\(Int(stats.downloadSpeed ?? -1))")
                     let peers = stats.swarmConnections ?? stats.peers ?? 0
                     let speed = stats.downloadSpeed ?? 0
-                    var line = "Connecting to peers · \(peers) connected"
+                    var line = (SXCopy.spanish ? "Conectando con otros usuarios · \(peers) conectados" : "Connecting to peers · \(peers) connected")
                     if speed > 10_000 { line += String(format: " · %.1f MB/s", speed / 1_048_576) }
                     torrentStatus = line
                     if (stats.downloaded ?? 0) > 3_000_000 { warm = true; break }   // a few MB down = mpv can demux
@@ -1257,7 +1289,7 @@ struct TVPlayerView: View {
                 DiagnosticsLog.log("player", "torrent warm, reloading")
                 retryLoad(resetAutoRetries: true)
             } else {
-                loadErrorMsg = "The torrent never started sending data. Try another source."
+                loadErrorMsg = SXCopy.text("The torrent never started sending data. Try another source.", "El torrent no ha enviado datos. Prueba otra fuente.")
                 reconnecting = false
                 withAnimation { loadFailed = true }
             }
@@ -1508,7 +1540,7 @@ struct TVPlayerView: View {
         let newMeta = PlaybackMeta(libraryId: m.libraryId, videoId: v.id, type: "series",
                                    name: m.name, poster: m.poster, season: v.season, episode: v.episode)
         curMeta = newMeta
-        curTitle = "\(m.name) · S\(v.season ?? 0)E\(v.episodeNumber) · \(v.episodeTitle)"
+        curTitle = (SXCopy.spanish ? "\(m.name) · T\(v.season ?? 0)E\(v.episodeNumber) · \(v.episodeTitle)" : "\(m.name) · S\(v.season ?? 0)E\(v.episodeNumber) · \(v.episodeTitle)")
         showInfo = true; selected = .play; flashControls()
 
         // The preload already fetched and ranked this episode across every add-on → play it now.
@@ -1587,7 +1619,7 @@ struct TVPlayerView: View {
                 }
                 try? await Task.sleep(for: .milliseconds(100))
             }
-            loadErrorMsg = "No playable source found for this episode."
+            loadErrorMsg = SXCopy.text("No playable source found for this episode.", "No se han encontrado fuentes para reproducir este episodio.")
             withAnimation { loadFailed = true }
         }
     }

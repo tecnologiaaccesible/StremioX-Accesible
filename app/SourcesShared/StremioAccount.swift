@@ -196,11 +196,11 @@ final class StremioAccount: ObservableObject {
             let result: R?; let error: ErrObj?
         }
         struct ErrObj: Decodable { let message: String? }
-        guard !email.isEmpty, !password.isEmpty else { signInError = "Enter your email and password."; return }
+        guard !email.isEmpty, !password.isEmpty else { signInError = SXCopy.text("Enter your email and password.", "Introduce tu correo y contraseña."); return }
         do {
             let res: Res = try await post("login", body: Req(email: email, password: password))
             guard let key = res.result?.authKey else {
-                let msg = res.error?.message ?? "Sign-in failed"
+                let msg = res.error?.message ?? SXCopy.text("Sign-in failed", "Error al iniciar sesión")
                 signInError = msg
                 log.error("signIn failed: \(msg, privacy: .public)")
                 return
@@ -211,14 +211,14 @@ final class StremioAccount: ObservableObject {
             log.info("signed in ok")
             await loadAddons()
         } catch {
-            signInError = "Couldn't reach Stremio. Check your connection."
+            signInError = SXCopy.text("Couldn't reach Stremio. Check your connection.", "No se ha podido conectar con Stremio. Comprueba tu conexión.")
             log.error("signIn network error: \(error.localizedDescription, privacy: .public)")
         }
     }
 
     func signInWithAuthKey(_ token: String) async {
         let token = token.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !token.isEmpty else { signInError = "Sign-in failed."; return }
+        guard !token.isEmpty else { signInError = SXCopy.text("Sign-in failed.", "Error al iniciar sesión."); return }
         signInError = nil
         authKey = token
         await backfillEmail()

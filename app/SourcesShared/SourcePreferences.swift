@@ -12,16 +12,16 @@ enum SourceType: String, CaseIterable, Codable {
         case .debrid:  return "Debrid"
         case .usenet:  return "Usenet"
         case .torrent: return "Torrent"
-        case .direct:  return "Direct"
+        case .direct:  return SXCopy.text("Direct", "Directa")
         }
     }
 
     var detail: String {
         switch self {
         case .debrid:  return "Real-Debrid, AllDebrid, Premiumize, TorBox, Debrid-Link"
-        case .usenet:  return "NZB / Usenet sources"
-        case .torrent: return "BitTorrent info-hash streams"
-        case .direct:  return "Plain HTTP/HTTPS streams from add-ons"
+        case .usenet:  return SXCopy.text("NZB / Usenet sources", "Fuentes NZB y Usenet")
+        case .torrent: return SXCopy.text("BitTorrent info-hash streams", "Fuentes BitTorrent con identificador de contenido")
+        case .direct:  return SXCopy.text("Plain HTTP/HTTPS streams from add-ons", "Enlaces HTTP y HTTPS directos de los complementos")
         }
     }
 }

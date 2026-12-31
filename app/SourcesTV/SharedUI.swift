@@ -92,7 +92,7 @@ extension CoreMeta {
         var parts: [String] = []
         if let releaseInfo, !releaseInfo.isEmpty { parts.append(releaseInfo) }
         if let imdbRating, !imdbRating.isEmpty { parts.append("★ \(imdbRating)") }
-        parts.append(type.capitalized)
+        parts.append(SXCopy.media(type))
         let genreLine = (genres?.isEmpty == false) ? genres!.prefix(3).joined(separator: " · ") : nil
         return FocusedHero(id: id, type: type, title: name,
                            backdrop: background ?? metahubBackground(for: id) ?? poster,
@@ -106,7 +106,7 @@ extension CoreCWItem {
     /// synopsis/rating arrive via the model's Cinemeta enrichment a beat later.
     var focusedHero: FocusedHero {
         let pct = Int((progress * 100).rounded())
-        let line = pct > 0 ? "\(type.capitalized)  ·  \(pct)% watched" : type.capitalized
+        let line = pct > 0 ? (SXCopy.spanish ? "\(SXCopy.media(type))  ·  \(pct) % visto" : "\(type.capitalized)  ·  \(pct)% watched") : SXCopy.media(type)
         return FocusedHero(id: id, type: type, title: name,
                            backdrop: metahubBackground(for: id) ?? poster,
                            metaLine: line, overview: nil, genreLine: nil)
@@ -172,7 +172,7 @@ extension CoreCWItem {
         if let releaseInfo, !releaseInfo.isEmpty { parts.append(releaseInfo) }
         if let imdbRating, !imdbRating.isEmpty { parts.append("★ \(imdbRating)") }
         if let runtime, !runtime.isEmpty { parts.append(runtime) }
-        parts.append(type.capitalized)
+        parts.append(SXCopy.media(type))
         let genreLine = (genres?.isEmpty == false) ? genres!.prefix(3).joined(separator: " · ") : nil
         let hero = FocusedHero(id: id, type: type, title: title, backdrop: backdrop,
                                metaLine: parts.joined(separator: "  ·  "), overview: overview,
@@ -412,13 +412,29 @@ struct PosterCard: View {
         }
     }
 
+    private var spokenTitle: String {
+        let kind = ["movie": SXCopy.text("Movie", "Película"), "series": SXCopy.text("Series", "Serie")][type]
+        return [title, kind].compactMap { $0 }.joined(separator: ", ")
+    }
+
+    private var spokenProgress: String {
+        guard let progress, progress.isFinite, progress > 0 else { return "" }
+        return (SXCopy.spanish ? "\(Int((min(progress, 1) * 100).rounded())) % visto" : "\(Int((min(progress, 1) * 100).rounded()))% watched")
+    }
+
     @ViewBuilder private var cardLink: some View {
         if let directPlay {
             Button(action: directPlay) { cardLabel }
                 .buttonStyle(CardFocusStyle())
+                .accessibilityLabel(Text(verbatim: spokenTitle))
+                .accessibilityValue(Text(verbatim: spokenProgress))
+                .accessibilityHint(Text(SXCopy.text("Resume playback", "Reanuda la reproducción")))
         } else {
             NavigationLink { DetailView(type: type, id: id) } label: { cardLabel }
                 .buttonStyle(CardFocusStyle())
+                .accessibilityLabel(Text(verbatim: spokenTitle))
+                .accessibilityValue(Text(verbatim: spokenProgress))
+                .accessibilityHint(Text(SXCopy.text("Open details", "Abre la ficha")))
         }
     }
 
@@ -455,45 +471,45 @@ struct PosterCard: View {
         case .continueWatching:
             if let onDetails {
                 Button(action: onDetails) {
-                    Label("Details", systemImage: "info.circle")
+                    Label(SXCopy.text("Details", "Detalles"), systemImage: "info.circle")
                 }
             }
             Button(role: .destructive) {
                 CoreBridge.shared.removeFromLibrary(id: id)
             } label: {
-                Label("Remove from Continue Watching", systemImage: "minus.circle")
+                Label(SXCopy.text("Remove from Continue Watching", "Quitar de «Seguir viendo»"), systemImage: "minus.circle")
             }
         case .catalog:
             Button {
                 CoreBridge.shared.addToLibrary(metaId: id)
             } label: {
-                Label("Add to Library", systemImage: "plus.circle")
+                Label(SXCopy.text("Add to Library", "Añadir a la biblioteca"), systemImage: "plus.circle")
             }
             Button {
                 CoreBridge.shared.setCatalogWatched(metaId: id, true)
             } label: {
-                Label("Mark as Watched", systemImage: "checkmark.circle")
+                Label(SXCopy.text("Mark as Watched", "Marcar como visto"), systemImage: "checkmark.circle")
             }
             Button {
                 CoreBridge.shared.setCatalogWatched(metaId: id, false)
             } label: {
-                Label("Mark as Unwatched", systemImage: "circle")
+                Label(SXCopy.text("Mark as Unwatched", "Marcar como no visto"), systemImage: "circle")
             }
         case .library:
             Button {
                 CoreBridge.shared.setLibraryItemWatched(id: id, true)
             } label: {
-                Label("Mark as Watched", systemImage: "checkmark.circle")
+                Label(SXCopy.text("Mark as Watched", "Marcar como visto"), systemImage: "checkmark.circle")
             }
             Button {
                 CoreBridge.shared.setLibraryItemWatched(id: id, false)
             } label: {
-                Label("Mark as Unwatched", systemImage: "circle")
+                Label(SXCopy.text("Mark as Unwatched", "Marcar como no visto"), systemImage: "circle")
             }
             Button(role: .destructive) {
                 CoreBridge.shared.removeFromLibrary(id: id)
             } label: {
-                Label("Remove from Library", systemImage: "trash")
+                Label(SXCopy.text("Remove from Library", "Quitar de la biblioteca"), systemImage: "trash")
             }
         }
     }
@@ -544,7 +560,7 @@ struct CoreEmptyState: View {
                 Button {
                     showingLogin = true
                 } label: {
-                    Label("Sign In", systemImage: "person.crop.circle")
+                    Label(SXCopy.text("Sign In", "Iniciar sesión"), systemImage: "person.crop.circle")
                 }
                 .buttonStyle(PrimaryActionStyle())
                 .padding(.top, Theme.Space.sm)
@@ -561,8 +577,8 @@ struct CoreEmptyState: View {
     static var signedOut: CoreEmptyState {
         CoreEmptyState(
             systemImage: "person.crop.circle.badge.questionmark",
-            title: "Sign in to get started",
-            message: "Sign in to your Stremio account to load your library, catalogs, and add-ons.",
+            title: SXCopy.text("Sign in to get started", "Inicia sesión para empezar"),
+            message: SXCopy.text("Sign in to your Stremio account to load your library, catalogs, and add-ons.", "Inicia sesión en Stremio para cargar tu biblioteca, tus catálogos y tus complementos."),
             showsSignInButton: true
         )
     }

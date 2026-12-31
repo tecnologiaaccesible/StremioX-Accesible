@@ -17,7 +17,7 @@ struct DiscoverView: View {
                 BrowseHeroBackdrop(model: focusModel, detailsBottom: 520)
                 ScrollView {
                     VStack(alignment: .leading, spacing: Theme.Space.md) {
-                        Text("Discover").screenTitleStyle().padding(.horizontal, Theme.Space.screenEdge)
+                        Text(SXCopy.text("Discover", "Explorar")).screenTitleStyle().padding(.horizontal, Theme.Space.screenEdge)
                         if let discover = core.discover {
                             typeChips(discover.selectable.types)
                             catalogChips(discover.selectable.catalogs)
@@ -49,7 +49,7 @@ struct DiscoverView: View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: Theme.Space.sm) {
                 ForEach(types) { type in
-                    Button { core.selectDiscover(type.request) } label: { Text(type.type.capitalized) }
+                    Button { core.selectDiscover(type.request) } label: { Text(SXCopy.media(type.type)) }
                         .buttonStyle(ChipButtonStyle(selected: type.selected))
                 }
             }

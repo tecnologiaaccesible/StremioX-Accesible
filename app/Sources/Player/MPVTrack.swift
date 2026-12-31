@@ -12,6 +12,6 @@ struct MPVTrack: Identifiable {
         if !title.isEmpty && !lang.isEmpty { return "\(title) (\(lang.uppercased()))" }
         if !title.isEmpty { return title }
         if !lang.isEmpty { return lang.uppercased() }
-        return "Track \(id)"
+        return (SXCopy.spanish ? "Pista \(id)" : "Track \(id)")
     }
 }

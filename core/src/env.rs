@@ -77,6 +77,13 @@ fn storage_path(key: &str) -> Option<PathBuf> {
 pub enum TvosEnv {}
 
 impl Env for TvosEnv {
+    fn client_info() -> stremio_core::types::remote_config::ClientInfo {
+        stremio_core::types::remote_config::ClientInfo {
+            platform: "tvos".to_owned(),
+            ..Default::default()
+        }
+    }
+
     fn fetch<IN: Serialize + Send + 'static, OUT: for<'de> Deserialize<'de> + Send + 'static>(
         request: Request<IN>,
     ) -> TryEnvFuture<OUT> {

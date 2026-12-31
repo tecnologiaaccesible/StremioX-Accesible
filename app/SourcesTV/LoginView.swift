@@ -29,8 +29,8 @@ struct LoginView: View {
                 .font(Theme.Typography.hero)
 
                 Text(mode == .link
-                     ? "Scan the QR code or enter the code on another device to sign in."
-                     : "Sign in to your Stremio account to load your addons and streams.")
+                     ? SXCopy.text("Scan the QR code or enter the code on another device to sign in.", "Escanea el código QR o introduce el código en otro dispositivo para iniciar sesión.")
+                     : SXCopy.text("Sign in to your Stremio account to load your addons and streams.", "Inicia sesión en Stremio para cargar tus complementos y fuentes."))
                     .font(Theme.Typography.body)
                     .foregroundStyle(Theme.Palette.textSecondary)
                     .multilineTextAlignment(.center)
@@ -41,7 +41,7 @@ struct LoginView: View {
                 Button {
                     switchMode()
                 } label: {
-                    Text(mode == .link ? "Use password instead" : "Use QR code instead")
+                    Text(mode == .link ? SXCopy.text("Use password instead", "Usar contraseña") : SXCopy.text("Use QR code instead", "Usar código QR"))
                         .frame(width: 320)
                 }
                 .buttonStyle(ChipButtonStyle())
@@ -58,9 +58,9 @@ struct LoginView: View {
 
     private var passwordLogin: some View {
         VStack(spacing: Theme.Space.md) {
-            field { TextField("Email", text: $email)
+            field { TextField(SXCopy.text("Email", "Correo electrónico"), text: $email)
                 .textContentType(.emailAddress).textInputAutocapitalization(.never).autocorrectionDisabled() }
-            field { SecureField("Password", text: $password).textContentType(.password) }
+            field { SecureField(SXCopy.text("Password", "Contraseña"), text: $password).textContentType(.password) }
 
             if let err = account.signInError {
                 Text(err).font(Theme.Typography.label).foregroundStyle(Theme.Palette.danger)
@@ -73,7 +73,7 @@ struct LoginView: View {
                     await MainActor.run { passwordBusy = false }
                 }
             } label: {
-                Text(passwordBusy ? "Signing in…" : "Sign In").frame(width: 280)
+                Text(passwordBusy ? SXCopy.text("Signing in…", "Iniciando sesión…") : SXCopy.text("Sign In", "Iniciar sesión")).frame(width: 280)
             }
             .buttonStyle(PrimaryActionStyle())
             .disabled(passwordBusy || email.isEmpty || password.isEmpty)
