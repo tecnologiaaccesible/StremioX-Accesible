@@ -32,19 +32,19 @@ enum SubtitleStyle {
     /// soft drop shadow. Helvetica Neue resolves through libass's CoreText provider (built into
     /// iOS/tvOS, no bundled file), and non-Latin glyphs still reach the bundled Noto fallback via
     /// `sub-fonts-dir` + `subs-fallback`. "Classic" keeps the heavier all-Noto look.
-    static let fonts: [(id: String, label: String)] = [
-        ("modern", "Modern"),
-        ("classic", "Classic"),
-    ]
-    static let sizes: [(id: String, label: String, fontSize: Int)] = [
-        ("s", "Small", 40), ("m", "Medium", 55), ("l", "Large", 72), ("xl", "Extra Large", 92),
-    ]
-    static let colors: [(id: String, label: String, hex: String)] = [
-        ("white", "White", "#FFFFFF"), ("yellow", "Yellow", "#FFFF00"), ("soft", "Soft", "#F2F2F2"),
-    ]
-    static let backgrounds: [(id: String, label: String)] = [
-        ("outline", "Outline only"), ("shaded", "Shaded"), ("box", "Solid box"),
-    ]
+    static var fonts: [(id: String, label: String)] { [
+        ("modern", SXCopy.text("Modern", "Moderna")),
+        ("classic", SXCopy.text("Classic", "Clásica")),
+    ] }
+    static var sizes: [(id: String, label: String, fontSize: Int)] { [
+        ("s", SXCopy.text("Small", "Pequeño"), 40), ("m", SXCopy.text("Medium", "Mediano"), 55), ("l", SXCopy.text("Large", "Grande"), 72), ("xl", SXCopy.text("Extra Large", "Muy grande"), 92),
+    ] }
+    static var colors: [(id: String, label: String, hex: String)] { [
+        ("white", SXCopy.text("White", "Blanco"), "#FFFFFF"), ("yellow", SXCopy.text("Yellow", "Amarillo"), "#FFFF00"), ("soft", SXCopy.text("Soft", "Suave"), "#F2F2F2"),
+    ] }
+    static var backgrounds: [(id: String, label: String)] { [
+        ("outline", SXCopy.text("Outline only", "Solo contorno")), ("shaded", SXCopy.text("Shaded", "Sombreado")), ("box", SXCopy.text("Solid box", "Fondo opaco")),
+    ] }
 
     private static func current(_ key: String, _ fallback: String) -> String {
         UserDefaults.standard.string(forKey: key) ?? fallback

@@ -13,22 +13,22 @@ struct OpenLinkView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: Theme.Space.lg) {
-            Text("Play a link")
+            Text(SXCopy.text("Play a link", "Reproducir enlace"))
                 .font(Theme.Typography.sectionTitle)
                 .foregroundStyle(Theme.Palette.textPrimary)
             Text(directLinksOnly
-                 ? "A direct video URL (mp4, mkv, m3u8 and friends), a debrid or usenet link your service resolved to http(s)."
-                 : "A direct video URL (mp4, mkv, m3u8 and friends), a debrid or usenet link your service resolved to http(s), or a magnet link.")
+                 ? SXCopy.text("A direct video URL (mp4, mkv, m3u8 and friends), a debrid or usenet link your service resolved to http(s).", "Introduce una URL de vídeo (MP4, MKV, M3U8…) o un enlace HTTP o HTTPS de tu servicio debrid o Usenet.")
+                 : SXCopy.text("A direct video URL (mp4, mkv, m3u8 and friends), a debrid or usenet link your service resolved to http(s), or a magnet link.", "Introduce una URL de vídeo (MP4, MKV, M3U8…), un enlace HTTP o HTTPS de tu servicio debrid o Usenet o un enlace magnet."))
                 .font(Theme.Typography.body)
                 .foregroundStyle(Theme.Palette.textSecondary)
             TextField(directLinksOnly ? "https://..." : "https://...  or  magnet:?xt=...", text: $input)
                 .font(Theme.Typography.body)
                 .disableAutocorrection(true)
             HStack(spacing: Theme.Space.md) {
-                Button(working ? "Working…" : "Play") { play() }
+                Button(working ? SXCopy.text("Working…", "Procesando…") : SXCopy.text("Play", "Reproducir")) { play() }
                     .buttonStyle(PrimaryActionStyle())
                     .disabled(working || input.trimmingCharacters(in: .whitespaces).isEmpty)
-                Button("Cancel") { dismiss() }
+                Button(SXCopy.text("Cancel", "Cancelar")) { dismiss() }
                     .buttonStyle(ChipButtonStyle(selected: false))
             }
             if let status {
@@ -45,11 +45,11 @@ struct OpenLinkView: View {
         var text = input.trimmingCharacters(in: .whitespacesAndNewlines)
         if text.lowercased().hasPrefix("magnet:") {
             guard !PlaybackSettings.torrentsDisabled else {
-                status = "Torrenting is disabled. Use a direct or debrid http(s) link."
+                status = SXCopy.text("Torrenting is disabled. Use a direct or debrid http(s) link.", "Los torrents están desactivados. Usa un enlace HTTP o HTTPS directo o de un servicio debrid.")
                 return
             }
             guard let magnet = LinkOpener.parseMagnet(text) else {
-                status = "That magnet link has no usable info hash."
+                status = SXCopy.text("That magnet link has no usable info hash.", "El enlace magnet no contiene un identificador válido.")
                 return
             }
             playMagnet(magnet)
@@ -60,22 +60,22 @@ struct OpenLinkView: View {
         guard let url = URL(string: text), let scheme = url.scheme?.lowercased(),
               scheme == "http" || scheme == "https" else {
             status = directLinksOnly
-                ? "Not a playable link. Paste a direct http(s) stream link (debrid and usenet links count)."
-                : "Not a playable link. Paste a direct http(s) stream link (debrid and usenet links count) or a magnet."
+                ? SXCopy.text("Not a playable link. Paste a direct http(s) stream link (debrid and usenet links count).", "Pega un enlace HTTP o HTTPS directo, de un servicio debrid o de Usenet.")
+                : SXCopy.text("Not a playable link. Paste a direct http(s) stream link (debrid and usenet links count) or a magnet.", "Pega un enlace HTTP o HTTPS directo, de un servicio debrid o de Usenet, o un enlace magnet.")
             return
         }
-        let title = url.lastPathComponent.isEmpty ? (url.host ?? "Stream") : url.lastPathComponent
+        let title = url.lastPathComponent.isEmpty ? (url.host ?? SXCopy.text("Stream", "Vídeo")) : url.lastPathComponent
         dismiss()
         presenter.request = PlaybackRequest(url: url, title: title)
     }
 
     private func playMagnet(_ magnet: LinkOpener.Magnet) {
         working = true
-        status = "Fetching torrent info… this can take up to a minute"
+        status = SXCopy.text("Fetching torrent info… this can take up to a minute", "Obteniendo datos del torrent… Puede tardar hasta un minuto.")
         Task { @MainActor in
             defer { working = false }
             guard let pick = await LinkOpener.resolveMagnet(magnet) else {
-                status = "Could not fetch the torrent. No reachable peers, or a dead magnet."
+                status = SXCopy.text("Could not fetch the torrent. No reachable peers, or a dead magnet.", "No se ha podido obtener el torrent. Comprueba el enlace magnet y la disponibilidad de otros usuarios.")
                 return
             }
             dismiss()

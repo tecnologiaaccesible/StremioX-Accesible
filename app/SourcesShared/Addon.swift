@@ -41,7 +41,7 @@ struct Video: Identifiable, Decodable, Hashable {
     var episodeNumber: Int { episode ?? number ?? 0 }
     var episodeTitle: String {
         let t = (name ?? title)?.trimmingCharacters(in: .whitespacesAndNewlines)
-        return (t?.isEmpty == false) ? t! : "Episode \(episodeNumber)"
+        return (t?.isEmpty == false) ? t! : (SXCopy.spanish ? "Episodio \(episodeNumber)" : "Episode \(episodeNumber)")
     }
 }
 

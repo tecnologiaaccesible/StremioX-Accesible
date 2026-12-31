@@ -152,11 +152,11 @@ struct CoreDescriptor: Decodable, Identifiable {
     /// "Catalogs · Streams · Subtitles", the resource kinds the addon exposes.
     var capabilities: String {
         var caps: [String] = []
-        if hasCatalogs { caps.append("Catalogs") }
-        if providesStreams { caps.append("Streams") }
-        if providesMeta { caps.append("Metadata") }
-        if providesSubtitles { caps.append("Subtitles") }
-        return caps.isEmpty ? "Add-on" : caps.joined(separator: " · ")
+        if hasCatalogs { caps.append(SXCopy.text("Catalogs", "Catálogos")) }
+        if providesStreams { caps.append(SXCopy.text("Streams", "Fuentes")) }
+        if providesMeta { caps.append(SXCopy.text("Metadata", "Metadatos")) }
+        if providesSubtitles { caps.append(SXCopy.text("Subtitles", "Subtítulos")) }
+        return caps.isEmpty ? SXCopy.text("Add-on", "Complemento") : caps.joined(separator: " · ")
     }
 }
 
@@ -346,7 +346,7 @@ struct CoreVideo: Decodable, Identifiable {
     var episodeNumber: Int { episode ?? 0 }
     var episodeTitle: String {
         if let title, !title.isEmpty { return title }
-        return "Episode \(episode ?? 0)"
+        return (SXCopy.spanish ? "Episodio \(episode ?? 0)" : "Episode \(episode ?? 0)")
     }
 
     /// The `released` string parsed as a `Date` (non-breaking — display still uses the raw string).
@@ -479,7 +479,7 @@ struct CoreSelectableExtraOption: Decodable, Identifiable {
     let selected: Bool
     let request: CoreRequest
     var id: String { value ?? "·all·" }
-    var label: String { value ?? "All" }
+    var label: String { value ?? SXCopy.text("All", "Todos") }
 }
 
 // MARK: library (library_with_filters)
@@ -499,7 +499,7 @@ struct CoreLibType: Decodable, Identifiable {
     let selected: Bool
     let request: CoreLibraryRequest
     var id: String { type ?? "·all·" }
-    var label: String { type?.capitalized ?? "All" }
+    var label: String { type.map(SXCopy.media) ?? SXCopy.text("All", "Todos") }
 }
 
 struct CoreLibSort: Decodable, Identifiable {
@@ -509,12 +509,12 @@ struct CoreLibSort: Decodable, Identifiable {
     var id: String { sort }
     var label: String {
         switch sort {
-        case "lastwatched": return "Recent"
-        case "name": return "Name A–Z"
-        case "namereverse": return "Name Z–A"
-        case "timeswatched": return "Most watched"
-        case "watched": return "Watched"
-        case "notwatched": return "Unwatched"
+        case "lastwatched": return SXCopy.text("Recent", "Recientes")
+        case "name": return SXCopy.text("Name A–Z", "Nombre de la A a la Z")
+        case "namereverse": return SXCopy.text("Name Z–A", "Nombre de la Z a la A")
+        case "timeswatched": return SXCopy.text("Most watched", "Más vistos")
+        case "watched": return SXCopy.text("Watched", "Vistos")
+        case "notwatched": return SXCopy.text("Unwatched", "No vistos")
         default: return sort.capitalized
         }
     }

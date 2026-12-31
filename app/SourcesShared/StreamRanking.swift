@@ -500,7 +500,7 @@ enum StreamRanking {
         let playable = groups.flatMap { $0.streams }.filter { $0.playableURL != nil }
         var present = Set<String>()
         for s in playable { present.insert(tier(of: s)) }
-        return ["4K", "1080p", "720p", "Others"].filter { present.contains($0) }
+        return ["4K", "1080p", "720p", SXCopy.text("Others", "Otras")].filter { present.contains($0) }
     }
 
     /// Second level of the quality picker: distinct flavor variants inside one resolution tier
@@ -524,7 +524,7 @@ enum StreamRanking {
             if t.contains("atmos") { tags.append("Atmos") }
             else if t.contains("truehd") { tags.append("TrueHD") }
             else if t.contains("dts-hd") || t.contains("dts hd") { tags.append("DTS-HD") }
-            let label = tags.isEmpty ? "Standard" : tags.joined(separator: " · ")
+            let label = tags.isEmpty ? SXCopy.text("Standard", "Estándar") : tags.joined(separator: " · ")
             let sc = score(s)
             if let current = best[label], current.score >= sc { continue }
             best[label] = (sc, s)
@@ -544,7 +544,7 @@ enum StreamRanking {
         case "4K": return "4K"
         case "1080p": return "1080p"
         case "720p": return "720p"
-        default: return "Others"
+        default: return SXCopy.text("Others", "Otras")
         }
     }
 
@@ -565,7 +565,7 @@ enum StreamRanking {
         else if t.contains("dts") { tags.append("DTS") }
         if t.contains("hevc") || t.contains("x265") || t.contains("h265") || t.contains("h.265") { tags.append("HEVC") }
         else if t.contains("av1") { tags.append("AV1") }
-        if isCached(s, t) { tags.append("Cached") }
+        if isCached(s, t) { tags.append(SXCopy.text("Cached", "En caché")) }
         if let junk = junkClass(t) { tags.append(junk) }   // why this source sits at the bottom
         var size: String?
         if let m = firstMatch(t, #"(\d+(?:\.\d+)?)\s*(gb|gib)"#) {
@@ -593,7 +593,7 @@ enum StreamRanking {
         let t = qualityText(s)
         if let r = explicitResolution(t) { return r >= 4000 ? "4K" : "\(r)p" }
         if boundedMatch(t, "4k") || boundedMatch(t, "uhd") { return "4K" }
-        return "Best"
+        return SXCopy.text("Best", "Mejor calidad")
     }
 
     /// Enriched label for the Watch-Now button, derived from the EXACT stream best() will

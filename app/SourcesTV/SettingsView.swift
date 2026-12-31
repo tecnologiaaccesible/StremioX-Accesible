@@ -3,6 +3,7 @@ import SwiftUI
 /// Settings: who you're signed in as, the embedded streaming-server status, subtitles, and app info.
 /// Mirrors the official tvOS app's Settings sections, on the StremioX design system.
 struct SettingsView: View {
+    @AppStorage(SXCopy.key) private var interfaceLanguage = "auto"
     @EnvironmentObject private var account: StremioAccount
     @EnvironmentObject private var core: CoreBridge
     @EnvironmentObject private var theme: ThemeManager
@@ -29,7 +30,11 @@ struct SettingsView: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: Theme.Space.lg) {
-                    Text("Settings").screenTitleStyle()
+                    Text(SXCopy.text("Settings", "Ajustes")).screenTitleStyle()
+                    choiceRow(SXCopy.text("Interface language", "Idioma de la interfaz"),
+                              [("auto", SXCopy.text("Automatic", "Automático")),
+                               ("es-ES", "Español de España"), ("en", "English")],
+                              selection: $interfaceLanguage)
                     profilesSection
                     accountSection
                     playbackSection
@@ -82,7 +87,7 @@ struct SettingsView: View {
     // MARK: Profiles
 
     private var profilesSection: some View {
-        section("Profiles") {
+        section(SXCopy.text("Profiles", "Perfiles")) {
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: Theme.Space.sm) {
                     ForEach(profiles.profiles) { profile in
@@ -100,21 +105,21 @@ struct SettingsView: View {
                     Button {
                         editingProfile = UserProfile(name: "", avatar: "🎬", accentID: theme.accentID)
                     } label: {
-                        Label("Add Profile", systemImage: "plus")
+                        Label(SXCopy.text("Add Profile", "Añadir perfil"), systemImage: "plus")
                     }
                     .buttonStyle(ChipButtonStyle())
                     if profiles.profiles.count > 1 {
                         Button {
                             profiles.pickedThisLaunch = false   // re-presents the launch picker
                         } label: {
-                            Label("Switch Profile", systemImage: "person.2.fill")
+                            Label(SXCopy.text("Switch Profile", "Cambiar de perfil"), systemImage: "person.2.fill")
                         }
                         .buttonStyle(ChipButtonStyle())
                     }
                 }
                 .padding(.vertical, Theme.Space.xs / 2)
             }
-            Text("Select a profile to edit it. Each profile keeps its own look, languages, PIN, and optionally its own Stremio account. A profile with a PIN asks for it before it can be edited.")
+            Text(SXCopy.text("Select a profile to edit it. Each profile keeps its own look, languages, PIN, and optionally its own Stremio account. A profile with a PIN asks for it before it can be edited.", "Elige un perfil para editarlo. Cada perfil guarda su aspecto, idiomas, PIN y, si quieres, su propia cuenta de Stremio. Si está protegido, se te pedirá el PIN."))
                 .font(Theme.Typography.label).foregroundStyle(Theme.Palette.textTertiary)
         }
         .fullScreenCover(item: $editingProfile) { profile in
@@ -125,25 +130,25 @@ struct SettingsView: View {
     // MARK: Account
 
     @ViewBuilder private var accountSection: some View {
-        section("Account") {
+        section(SXCopy.text("Account", "Cuenta")) {
             if account.isSignedIn {
                 HStack(spacing: Theme.Space.md) {
                     Image(systemName: "person.crop.circle.fill")
                         .font(.system(size: 52)).foregroundStyle(Theme.Palette.accent)
                     VStack(alignment: .leading, spacing: 6) {
-                        Text(account.email ?? "Signed in").font(Theme.Typography.cardTitle).foregroundStyle(Theme.Palette.textPrimary)
-                        Text("\(account.addons.count) add-ons · \(account.streamAddonBases.count) stream sources")
+                        Text(account.email ?? SXCopy.text("Signed in", "Sesión iniciada")).font(Theme.Typography.cardTitle).foregroundStyle(Theme.Palette.textPrimary)
+                        Text((SXCopy.spanish ? "\(account.addons.count) complementos · \(account.streamAddonBases.count) fuentes" : "\(account.addons.count) add-ons · \(account.streamAddonBases.count) stream sources"))
                             .font(Theme.Typography.label).foregroundStyle(Theme.Palette.textSecondary)
                     }
                     Spacer()
                     Button { account.signOut(); core.logOut() } label: {
-                        Label("Log Out", systemImage: "rectangle.portrait.and.arrow.right")
+                        Label(SXCopy.text("Log Out", "Cerrar sesión"), systemImage: "rectangle.portrait.and.arrow.right")
                     }
                     .buttonStyle(ChipButtonStyle(selected: true, accent: Theme.Palette.danger, accentText: Theme.Palette.danger))
                 }
             } else {
                 NavigationLink { LoginView(account: account) } label: {
-                    Label("Sign in to your Stremio account", systemImage: "person.crop.circle")
+                    Label(SXCopy.text("Sign in to your Stremio account", "Inicia sesión en tu cuenta de Stremio"), systemImage: "person.crop.circle")
                 }
                 .buttonStyle(PrimaryActionStyle())
             }
@@ -153,7 +158,7 @@ struct SettingsView: View {
     // MARK: Playback
 
     private var playbackSection: some View {
-        section("Playback") {
+        section(SXCopy.text("Playback", "Reproducción")) {
             if PlaybackSettings.directLinksOnlyForced {
                 directLinksOnlyRow
                     .background(Theme.Palette.surface1,
@@ -164,7 +169,7 @@ struct SettingsView: View {
                 }
                 .buttonStyle(RowFocusStyle())
             }
-            choiceRow("Audio output", AudioOutputMode.allCases.map { ($0.rawValue, $0.label) }, selection: $audioOutput)
+            choiceRow(SXCopy.text("Audio output", "Salida de audio"), AudioOutputMode.allCases.map { ($0.rawValue, $0.label) }, selection: $audioOutput)
             Text(AudioOutputMode(rawValue: audioOutput)?.detail ?? "")
                 .font(Theme.Typography.label).foregroundStyle(Theme.Palette.textSecondary)
         }
@@ -177,19 +182,19 @@ struct SettingsView: View {
     private var directLinksOnlyRow: some View {
         HStack(alignment: .center, spacing: Theme.Space.lg) {
             VStack(alignment: .leading, spacing: 4) {
-                Text("Direct Links Only")
+                Text(SXCopy.text("Direct Links Only", "Solo enlaces directos"))
                     .font(Theme.Typography.cardTitle)
                     .foregroundStyle(Theme.Palette.textPrimary)
                 Text(PlaybackSettings.directLinksOnlyForced
-                     ? "This build does not bundle the torrent engine. Only direct and debrid links can play."
-                     : "Hide torrent and magnet sources. Only direct and debrid links will play.")
+                     ? SXCopy.text("This build does not bundle the torrent engine. Only direct and debrid links can play.", "Esta versión no incluye el motor de torrents. Solo admite enlaces directos y de servicios debrid.")
+                     : SXCopy.text("Hide torrent and magnet sources. Only direct and debrid links will play.", "Oculta los torrents y los enlaces magnet. Solo se reproducirán enlaces directos y de servicios debrid."))
                     .font(Theme.Typography.label)
                     .foregroundStyle(Theme.Palette.textSecondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
             Spacer(minLength: Theme.Space.md)
             if PlaybackSettings.directLinksOnlyForced {
-                UnavailableBadge(text: "Not bundled")
+                UnavailableBadge(text: SXCopy.text("Not bundled", "No incluido"))
             } else {
                 TogglePill(isOn: effectiveDirectLinksOnly)
             }
@@ -211,7 +216,7 @@ struct SettingsView: View {
     // MARK: Streaming server
 
     private var serverSection: some View {
-        section("Streaming Server") {
+        section(SXCopy.text("Streaming Server", "Servidor de reproducción")) {
             HStack(spacing: Theme.Space.sm) {
                 Circle().fill(serverColor).frame(width: 16, height: 16)
                 Text(serverText).font(Theme.Typography.body).foregroundStyle(Theme.Palette.textPrimary)
@@ -225,8 +230,8 @@ struct SettingsView: View {
 
             if effectiveDirectLinksOnly {
                 Text(PlaybackSettings.directLinksOnlyForced
-                     ? "This build does not bundle the streaming server."
-                     : "Direct Links Only is enabled, so torrent streaming and server configuration are inactive.")
+                     ? SXCopy.text("This build does not bundle the streaming server.", "Esta versión no incluye el servidor de reproducción.")
+                     : SXCopy.text("Direct Links Only is enabled, so torrent streaming and server configuration are inactive.", "La opción «Solo enlaces directos» desactiva los torrents y la configuración del servidor."))
                     .font(Theme.Typography.label)
                     .foregroundStyle(Theme.Palette.textSecondary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -248,22 +253,22 @@ struct SettingsView: View {
                 // Apple TV has no user-facing force quit, and a dead embedded server can
                 // only come back with a fresh process (node starts once per process).
                 Button { showRestartConfirm = true } label: {
-                    Label("Restart App", systemImage: "arrow.clockwise.circle")
+                    Label(SXCopy.text("Restart App", "Reiniciar la app"), systemImage: "arrow.clockwise.circle")
                 }
                 .buttonStyle(ChipButtonStyle())
-                .confirmationDialog("Restart StremioX?", isPresented: $showRestartConfirm, titleVisibility: .visible) {
-                    Button("Quit Now", role: .destructive) {
+                .confirmationDialog(SXCopy.text("Restart StremioX?", "¿Quieres reiniciar StremioX?"), isPresented: $showRestartConfirm, titleVisibility: .visible) {
+                    Button(SXCopy.text("Quit Now", "Cerrar ahora"), role: .destructive) {
                         DiagnosticsLog.logSync("app", "user requested app restart from Settings")
                         exit(0)
                     }
-                    Button("Cancel", role: .cancel) {}
+                    Button(SXCopy.text("Cancel", "Cancelar"), role: .cancel) {}
                 } message: {
-                    Text("The app quits immediately. Open it again from the Home Screen; the streaming server restarts with it.")
+                    Text(SXCopy.text("The app quits immediately. Open it again from the Home Screen; the streaming server restarts with it.", "La app se cerrará ahora. Vuelve a abrirla desde la pantalla de inicio para reiniciar también el servidor."))
                 }
                 NavigationLink {
                     ServerConfigView { Task { serverOnline = await StremioServer.isOnline() } }
                 } label: {
-                    Label("Configure server", systemImage: "server.rack")
+                    Label(SXCopy.text("Configure server", "Configurar servidor"), systemImage: "server.rack")
                 }
                 .buttonStyle(PrimaryActionStyle())
             }
@@ -279,42 +284,42 @@ struct SettingsView: View {
         }
     }
     private var serverText: String {
-        if effectiveDirectLinksOnly { return "Disabled by Direct Links Only" }
-        switch serverOnline { case .some(true): return "Online"; case .some(false): return "Offline"; default: return "Checking…" }
+        if effectiveDirectLinksOnly { return SXCopy.text("Disabled by Direct Links Only", "Desactivado por «Solo enlaces directos»") }
+        switch serverOnline { case .some(true): return SXCopy.text("Online", "Conectado"); case .some(false): return SXCopy.text("Offline", "Sin conexión"); default: return SXCopy.text("Checking…", "Comprobando…") }
     }
     private var serverBadgeText: String {
         if effectiveDirectLinksOnly {
-            return PlaybackSettings.directLinksOnlyForced ? "NOT BUNDLED" : "DISABLED"
+            return PlaybackSettings.directLinksOnlyForced ? SXCopy.text("NOT BUNDLED", "NO INCLUIDO") : SXCopy.text("DISABLED", "DESACTIVADO")
         }
-        return StremioServer.isCustom ? "CUSTOM" : "EMBEDDED"
+        return StremioServer.isCustom ? SXCopy.text("CUSTOM", "PERSONALIZADO") : SXCopy.text("EMBEDDED", "INTEGRADO")
     }
 
     // MARK: Appearance (accent + chrome)
 
     private var appearanceSection: some View {
-        section("Appearance") {
+        section(SXCopy.text("Appearance", "Aspecto")) {
             ThemeAccentPicker(selection: $theme.accentID).focusSection()
             ThemeBackgroundPicker(oled: $theme.oled).focusSection()
-            Text("Accent recolors focus, selection, and progress across the app. OLED Black uses true black, best on AMOLED panels.")
+            Text(SXCopy.text("Accent recolors focus, selection, and progress across the app. OLED Black uses true black, best on AMOLED panels.", "El color de resaltado identifica el foco, la selección y el progreso. «Negro OLED» usa negro puro, ideal para pantallas AMOLED."))
                 .font(Theme.Typography.label).foregroundStyle(Theme.Palette.textSecondary)
 
             Toggle(isOn: $forceSDRTonemap) {
-                Text("Dolby Vision / HDR compatibility").font(Theme.Typography.cardTitle).foregroundStyle(Theme.Palette.textPrimary)
+                Text(SXCopy.text("Dolby Vision / HDR compatibility", "Compatibilidad con Dolby Vision y HDR")).font(Theme.Typography.cardTitle).foregroundStyle(Theme.Palette.textPrimary)
             }
             .toggleStyle(.switch)
             .tint(Theme.Palette.accent)
-            Text("Tone-maps HDR and Dolby Vision to SDR. Turn this on only if 4K Dolby Vision remuxes look washed out, green, or purple on your TV; most TVs should leave it off.")
+            Text(SXCopy.text("Tone-maps HDR and Dolby Vision to SDR. Turn this on only if 4K Dolby Vision remuxes look washed out, green, or purple on your TV; most TVs should leave it off.", "Convierte HDR y Dolby Vision a SDR. Actívalo solo si los vídeos 4K Dolby Vision tienen colores apagados o tonos verdes o morados. En la mayoría de los televisores conviene dejarlo desactivado."))
                 .font(Theme.Typography.label).foregroundStyle(Theme.Palette.textSecondary)
 
-            stepperRow("App text size", value: theme.textScale,
+            stepperRow(SXCopy.text("App text size", "Tamaño del texto de la app"), value: theme.textScale,
                        range: ThemeManager.textScaleRange,
                        onMinus: { theme.adjustTextScale(-1) },
                        onPlus: { theme.adjustTextScale(1) })
-            Text("Makes every screen's text larger or smaller. Changes apply instantly.")
+            Text(SXCopy.text("Makes every screen's text larger or smaller. Changes apply instantly.", "Ajusta el tamaño del texto en todas las pantallas. El cambio es inmediato."))
                 .font(Theme.Typography.label).foregroundStyle(Theme.Palette.textSecondary)
 
-            choiceRow("Performance", [("auto", "Auto"), ("full", "Full"), ("reduced", "Reduced")], selection: $perfMode)
-            Text("Auto keeps the full experience on capable Apple TVs and switches to a lighter one on older models like the Apple TV HD. Reduced trims animations and shrinks playback buffers so the remote stays responsive on weak hardware. Restart the app after changing this.")
+            choiceRow(SXCopy.text("Performance", "Rendimiento"), [("auto", SXCopy.text("Auto", "Automático")), ("full", SXCopy.text("Full", "Completo")), ("reduced", SXCopy.text("Reduced", "Reducido"))], selection: $perfMode)
+            Text(SXCopy.text("Auto keeps the full experience on capable Apple TVs and switches to a lighter one on older models like the Apple TV HD. Reduced trims animations and shrinks playback buffers so the remote stays responsive on weak hardware. Restart the app after changing this.", "El modo automático adapta el rendimiento al modelo de Apple TV. El modo reducido limita las animaciones y el búfer para mejorar la respuesta del mando en modelos antiguos. Reinicia la app tras cambiarlo."))
                 .font(Theme.Typography.label).foregroundStyle(Theme.Palette.textSecondary)
         }
     }
@@ -322,19 +327,19 @@ struct SettingsView: View {
     // MARK: Stream source preferences
 
     private var streamsSection: some View {
-        section("Streams") {
+        section(SXCopy.text("Streams", "Fuentes")) {
             Toggle(isOn: $sourcePrefs.useAddonOrder) {
-                Text("Use add-on ranking order")
+                Text(SXCopy.text("Use add-on ranking order", "Respetar el orden de los complementos"))
                     .font(Theme.Typography.cardTitle).foregroundStyle(Theme.Palette.textPrimary)
             }
             .toggleStyle(.switch)
             .tint(Theme.Palette.accent)
-            Text("When on, streams appear in the order your add-ons return them. Useful if you use a ranking add-on like AIOStreams. When off, the app's own ranking applies.")
+            Text(SXCopy.text("When on, streams appear in the order your add-ons return them. Useful if you use a ranking add-on like AIOStreams. When off, the app's own ranking applies.", "Mantiene el orden que proporciona cada complemento, como AIOStreams. Si lo desactivas, StremioX ordenará las fuentes."))
                 .font(Theme.Typography.label).foregroundStyle(Theme.Palette.textSecondary)
 
             if !sourcePrefs.useAddonOrder {
                 VStack(alignment: .leading, spacing: Theme.Space.sm) {
-                    Text("Source type priority")
+                    Text(SXCopy.text("Source type priority", "Prioridad por tipo de fuente"))
                         .font(Theme.Typography.cardTitle).foregroundStyle(Theme.Palette.textPrimary)
                     ForEach(Array(sourcePrefs.typeOrder.enumerated()), id: \.element) { index, sourceType in
                         HStack(spacing: 12) {
@@ -368,7 +373,7 @@ struct SettingsView: View {
                     }
                 }
                 .focusSection()
-                Text("Sources matching the top type are ranked first within each quality tier. Debrid and Usenet are always instant; Torrent streams require peer availability.")
+                Text(SXCopy.text("Sources matching the top type are ranked first within each quality tier. Debrid and Usenet are always instant; Torrent streams require peer availability.", "En cada nivel de calidad se muestra primero el tipo elegido. Debrid y Usenet ofrecen acceso directo. Los torrents dependen de la disponibilidad de otros usuarios."))
                     .font(Theme.Typography.label).foregroundStyle(Theme.Palette.textSecondary)
             }
         }
@@ -377,11 +382,11 @@ struct SettingsView: View {
     // MARK: Audio & subtitle preferences
 
     private var audioSubtitleSection: some View {
-        section("Audio & Subtitles") {
-            choiceRow("Audio language", TrackPreferences.commonLanguages, selection: $prefAudioLang)
-            choiceRow("Subtitle language", TrackPreferences.commonLanguages, selection: $prefSubLang)
-            choiceRow("Subtitles", TrackPreferences.ForcedPolicy.allCases.map { ($0.rawValue, $0.label) }, selection: $prefForced)
-            Text("The player auto-picks these when a title starts. Forced shows only foreign-dialogue captions; Always shows full subtitles in your language. Foreign-language titles always get full subtitles so you can follow.")
+        section(SXCopy.text("Audio & Subtitles", "Audio y subtítulos")) {
+            choiceRow(SXCopy.text("Audio language", "Idioma del audio"), TrackPreferences.commonLanguages, selection: $prefAudioLang)
+            choiceRow(SXCopy.text("Subtitle language", "Idioma de los subtítulos"), TrackPreferences.commonLanguages, selection: $prefSubLang)
+            choiceRow(SXCopy.text("Subtitles", "Subtítulos"), TrackPreferences.ForcedPolicy.allCases.map { ($0.rawValue, $0.label) }, selection: $prefForced)
+            Text(SXCopy.text("The player auto-picks these when a title starts. Forced shows only foreign-dialogue captions; Always shows full subtitles in your language. Foreign-language titles always get full subtitles so you can follow.", "El reproductor elige las pistas al empezar. «Solo forzados» muestra los diálogos en otros idiomas. «Siempre» muestra todos los subtítulos. Si el audio está en otro idioma, se muestran los subtítulos completos."))
                 .font(Theme.Typography.label).foregroundStyle(Theme.Palette.textSecondary)
         }
     }
@@ -389,16 +394,16 @@ struct SettingsView: View {
     // MARK: Subtitle style
 
     private var subtitleSection: some View {
-        section("Subtitle Style") {
-            choiceRow("Font", SubtitleStyle.fonts.map { ($0.id, $0.label) }, selection: $subFont)
-            choiceRow("Size", SubtitleStyle.sizes.map { ($0.id, $0.label) }, selection: $subSize)
-            stepperRow("Fine size", value: subSizeScale,
+        section(SXCopy.text("Subtitle Style", "Estilo de los subtítulos")) {
+            choiceRow(SXCopy.text("Font", "Tipo de letra"), SubtitleStyle.fonts.map { ($0.id, $0.label) }, selection: $subFont)
+            choiceRow(SXCopy.text("Size", "Tamaño"), SubtitleStyle.sizes.map { ($0.id, $0.label) }, selection: $subSize)
+            stepperRow(SXCopy.text("Fine size", "Ajuste preciso del tamaño"), value: subSizeScale,
                        range: SubtitleStyle.sizeScaleRange,
                        onMinus: { adjustSubScale(-1) },
                        onPlus: { adjustSubScale(1) })
             choiceRow("Color", SubtitleStyle.colors.map { ($0.id, $0.label) }, selection: $subColor)
-            choiceRow("Background", SubtitleStyle.backgrounds.map { ($0.id, $0.label) }, selection: $subBackground)
-            Text("Styles the built-in player's subtitles. Pick which subtitle track to show from the player while watching.")
+            choiceRow(SXCopy.text("Background", "Fondo"), SubtitleStyle.backgrounds.map { ($0.id, $0.label) }, selection: $subBackground)
+            Text(SXCopy.text("Styles the built-in player's subtitles. Pick which subtitle track to show from the player while watching.", "Ajusta el aspecto de los subtítulos del reproductor integrado. Durante la reproducción puedes elegir la pista."))
                 .font(Theme.Typography.label).foregroundStyle(Theme.Palette.textSecondary)
         }
     }
@@ -406,12 +411,13 @@ struct SettingsView: View {
     private func choiceRow(_ label: String, _ options: [(id: String, label: String)],
                            selection: Binding<String>) -> some View {
         VStack(alignment: .leading, spacing: Theme.Space.sm) {
-            Text(label).font(Theme.Typography.cardTitle).foregroundStyle(Theme.Palette.textPrimary)
+            Text(label).font(Theme.Typography.cardTitle).foregroundStyle(Theme.Palette.textPrimary).accessibilityAddTraits(.isHeader)
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: Theme.Space.sm) {
                     ForEach(options, id: \.id) { opt in
                         Button { selection.wrappedValue = opt.id } label: { Text(opt.label) }
                             .buttonStyle(ChipButtonStyle(selected: selection.wrappedValue == opt.id))
+                            .accessibilityAddTraits(selection.wrappedValue == opt.id ? .isSelected : [])
                     }
                 }
             }
@@ -454,21 +460,21 @@ struct SettingsView: View {
     // MARK: About
 
     private var aboutSection: some View {
-        section("About") {
+        section(SXCopy.text("About", "Información")) {
             if let update = updates.available {
                 VStack(alignment: .leading, spacing: 4) {
-                    Label("Update available: \(update.name)", systemImage: "arrow.down.circle.fill")
+                    Label((SXCopy.spanish ? "Actualización disponible: \(update.name)" : "Update available: \(update.name)"), systemImage: "arrow.down.circle.fill")
                         .font(Theme.Typography.body.weight(.semibold))
                         .foregroundStyle(Theme.Palette.accent)
-                    Text("Sideload the new IPA from the GitHub releases page, your sign-in and settings carry over.")
+                    Text(SXCopy.text("Sideload the new IPA from the GitHub releases page, your sign-in and settings carry over.", "Instala el nuevo IPA desde la página de versiones de GitHub. Se conservarán la sesión y los ajustes."))
                         .font(Theme.Typography.label)
                         .foregroundStyle(Theme.Palette.textSecondary)
                 }
                 .padding(.vertical, Theme.Space.xs)
             }
-            infoRow("Version", appVersion)
-            infoRow("Player", "libmpv · MPVKit")
-            infoRow("Server", "Stremio streaming server (nodejs-mobile)")
+            infoRow(SXCopy.text("Version", "Versión"), appVersion)
+            infoRow(SXCopy.text("Player", "Reproductor"), "libmpv · MPVKit")
+            infoRow(SXCopy.text("Server", "Servidor"), SXCopy.text("Stremio streaming server (nodejs-mobile)", "Servidor de reproducción de Stremio (nodejs-mobile)"))
         }
         .task { updates.checkIfStale(maxAge: 30 * 60) }   // a Settings visit deserves a fresh answer
     }
@@ -510,7 +516,7 @@ private struct TogglePill: View {
 
     var body: some View {
         HStack(spacing: 8) {
-            Text(isOn ? "On" : "Off")
+            Text(isOn ? SXCopy.text("On", "Activado") : SXCopy.text("Off", "Desactivado"))
                 .font(Theme.Typography.eyebrow)
                 .tracking(1)
             ZStack(alignment: isOn ? .trailing : .leading) {
@@ -549,7 +555,7 @@ struct ThemeAccentPicker: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: Theme.Space.sm) {
-            Text("Accent").font(Theme.Typography.cardTitle).foregroundStyle(Theme.Palette.textPrimary)
+            Text(SXCopy.text("Accent", "Color de resaltado")).font(Theme.Typography.cardTitle).foregroundStyle(Theme.Palette.textPrimary)
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: Theme.Space.md) {
                     ForEach(ThemeManager.accents) { opt in
@@ -571,11 +577,11 @@ struct ThemeBackgroundPicker: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: Theme.Space.sm) {
-            Text("Background").font(Theme.Typography.cardTitle).foregroundStyle(Theme.Palette.textPrimary)
+            Text(SXCopy.text("Background", "Fondo")).font(Theme.Typography.cardTitle).foregroundStyle(Theme.Palette.textPrimary)
             HStack(spacing: Theme.Space.sm) {
-                Button("Warm") { oled = false }
+                Button(SXCopy.text("Warm", "Cálido")) { oled = false }
                     .buttonStyle(ChipButtonStyle(selected: !oled))
-                Button("OLED Black") { oled = true }
+                Button(SXCopy.text("OLED Black", "Negro OLED")) { oled = true }
                     .buttonStyle(ChipButtonStyle(selected: oled))
             }
         }

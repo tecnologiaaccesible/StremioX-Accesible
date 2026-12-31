@@ -22,8 +22,8 @@ enum SourceSections {
     }
 
     static func rows(_ groups: [CoreStreamSourceGroup]) -> [Row] {
-        let names = ["Real-Debrid, rayo, en caché", "Real-Debrid, reloj de arena, pendiente",
-                     "Real-Debrid, estado desconocido", "P2P", "Otras fuentes"]
+        let names = [SXCopy.text("Real-Debrid, lightning, cached", "Real-Debrid, rayo, en caché"), SXCopy.text("Real-Debrid, hourglass, pending", "Real-Debrid, reloj de arena, pendiente"),
+                     SXCopy.text("Real-Debrid, unknown status", "Real-Debrid, estado desconocido"), "P2P", SXCopy.text("Other sources", "Otras fuentes")]
         var buckets = [Int:[Int:[Row]]]()
         for group in groups {
             for (index, s) in group.streams.enumerated() {
@@ -44,7 +44,7 @@ enum SourceSections {
             guard let qualities = buckets[category] else { continue }
             result.append(Row(id: "category-\(category)", label: names[category], stream: nil, major: true))
             for q in qualities.keys.sorted(by: >) {
-                let label = q == 0 ? "Calidad sin identificar" : (q == 2160 ? "4K, 2160p" : "\(q)p")
+                let label = q == 0 ? SXCopy.text("Unknown quality", "Calidad sin identificar") : (q == 2160 ? "4K, 2160p" : "\(q)p")
                 result.append(Row(id: "quality-\(category)-\(q)", label: label, stream: nil, major: false))
                 result += qualities[q] ?? []
             }

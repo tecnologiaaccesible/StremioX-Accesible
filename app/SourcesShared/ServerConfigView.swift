@@ -17,8 +17,8 @@ struct ServerConfigView: View {
         ZStack {
             Theme.Palette.canvas.ignoresSafeArea()
             VStack(alignment: .leading, spacing: Theme.Space.lg) {
-                Text("Streaming Server").screenTitleStyle()
-                Text("Use the server embedded on this device, or point StremioX at a remote / dedicated Stremio server (for example one you run at home).")
+                Text(SXCopy.text("Streaming Server", "Servidor de reproducción")).screenTitleStyle()
+                Text(SXCopy.text("Use the server embedded on this device, or point StremioX at a remote / dedicated Stremio server (for example one you run at home).", "Usa el servidor integrado en este dispositivo o conecta StremioX a un servidor remoto de Stremio, por ejemplo, el de tu casa."))
                     .font(Theme.Typography.body).foregroundStyle(Theme.Palette.textSecondary)
                     .frame(maxWidth: 1100, alignment: .leading)
 
@@ -28,22 +28,22 @@ struct ServerConfigView: View {
                 // the remote can't move onto it and focus gets stuck on the only enabled control. Keep all
                 // three reachable and validate inside the actions instead.
                 HStack(spacing: Theme.Space.md) {
-                    Button { save() } label: { Text("Save & Use") }
+                    Button { save() } label: { Text(SXCopy.text("Save & Use", "Guardar y usar")) }
                         .buttonStyle(PrimaryActionStyle())
-                    Button { test() } label: { Text(testing ? "Testing…" : "Test") }
+                    Button { test() } label: { Text(testing ? SXCopy.text("Testing…", "Comprobando…") : SXCopy.text("Test", "Probar")) }
                         .buttonStyle(ChipButtonStyle())
-                    Button { useEmbedded() } label: { Text("Use Embedded") }
+                    Button { useEmbedded() } label: { Text(SXCopy.text("Use Embedded", "Usar el integrado")) }
                         .buttonStyle(ChipButtonStyle(selected: true, accent: Theme.Palette.danger, accentText: Theme.Palette.danger))
                 }
 
                 if let testResult {
-                    Label(testResult ? "Reachable" : "Couldn't reach that server",
+                    Label(testResult ? SXCopy.text("Reachable", "Accesible") : SXCopy.text("Couldn't reach that server", "No se ha podido conectar con el servidor"),
                           systemImage: testResult ? "checkmark.circle.fill" : "xmark.circle.fill")
                         .font(Theme.Typography.body)
                         .foregroundStyle(testResult ? Color(.sRGB, red: 0.45, green: 0.72, blue: 0.42) : Theme.Palette.danger)
                 }
 
-                Text("Currently using: \(StremioServer.base)\(StremioServer.isCustom ? "" : "  (embedded)")")
+                Text(SXCopy.spanish ? "Servidor actual: \(StremioServer.base)\(StremioServer.isCustom ? "" : "  (integrado)")" : "Currently using: \(StremioServer.base)\(StremioServer.isCustom ? "" : "  (embedded)")")
                     .font(.system(size: 18, design: .monospaced)).foregroundStyle(Theme.Palette.textTertiary)
             }
             .padding(.horizontal, Theme.Space.screenInset)

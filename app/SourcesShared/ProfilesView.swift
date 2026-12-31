@@ -68,7 +68,7 @@ struct ProfilePickerView: View {
         ZStack {
             Theme.Palette.canvas.ignoresSafeArea()
             VStack(spacing: Theme.Space.xxl) {
-                Text("Who's watching?")
+                Text(SXCopy.text("Who's watching?", "¿Quién está viendo StremioX?"))
                     .font(Theme.Typography.hero)
                     .foregroundStyle(Theme.Palette.textPrimary)
                 // Touch: scroll horizontally so 3+ cards (230pt each) don't overflow + clip both edges
@@ -155,7 +155,7 @@ struct PinGateOverlay: View {
         ZStack {
             Color.black.opacity(0.72).ignoresSafeArea()
             VStack(spacing: Theme.Space.lg) {
-                Text("Enter PIN for \(profile.name)")
+                Text((SXCopy.spanish ? "Introduce el PIN de \(profile.name)" : "Enter PIN for \(profile.name)"))
                     .font(Theme.Typography.sectionTitle)
                     .foregroundStyle(Theme.Palette.textPrimary)
                 SecureField("PIN", text: $input)
@@ -167,15 +167,15 @@ struct PinGateOverlay: View {
                         wrong = false
                     }
                 if wrong {
-                    Text("Wrong PIN").font(Theme.Typography.label).foregroundStyle(Theme.Palette.danger)
+                    Text(SXCopy.text("Wrong PIN", "PIN incorrecto")).font(Theme.Typography.label).foregroundStyle(Theme.Palette.danger)
                 }
                 HStack(spacing: Theme.Space.md) {
-                    Button("Unlock") {
+                    Button(SXCopy.text("Unlock", "Desbloquear")) {
                         if profile.pinMatches(input) { onUnlock() } else { wrong = true }
                     }
                     .buttonStyle(PrimaryActionStyle())
                     .disabled(input.count != 4)
-                    Button("Cancel", action: onCancel)
+                    Button(SXCopy.text("Cancel", "Cancelar"), action: onCancel)
                         .buttonStyle(ChipButtonStyle(selected: false))
                 }
             }
@@ -262,7 +262,7 @@ private struct AddProfileCard: View {
                         .foregroundStyle(Theme.Palette.textSecondary)
                 }
                 .frame(width: 200, height: 200)
-                Text("Add Profile")
+                Text(SXCopy.text("Add Profile", "Añadir perfil"))
                     .font(Theme.Typography.label)
                     .foregroundStyle(Theme.Palette.textSecondary)
             }
@@ -311,12 +311,12 @@ struct ProfileEditorView: View {
                 // wider than the phone and it clipped on BOTH edges ("ile", "ED Black"). LazyVStack is
                 // greedy on width and pins the column to the viewport. (Systemic fix S1.)
                 LazyVStack(alignment: .leading, spacing: Theme.Space.xl) {
-                    Text(isNew ? "New Profile" : "Edit \(original.name)")
+                    Text(isNew ? SXCopy.text("New Profile", "Nuevo perfil") : (SXCopy.spanish ? "Editar \(original.name)" : "Edit \(original.name)"))
                         .font(Theme.Typography.screenTitle)
                         .foregroundStyle(Theme.Palette.textPrimary)
 
-                    row("Name") {
-                        TextField("Name", text: $draft.name)
+                    row(SXCopy.text("Name", "Nombre")) {
+                        TextField(SXCopy.text("Name", "Nombre"), text: $draft.name)
                             .font(Theme.Typography.body)
                             .frame(maxWidth: 600)
                     }
@@ -328,7 +328,7 @@ struct ProfileEditorView: View {
                         }
                     }
                     HStack(spacing: Theme.Space.md) {
-                        TextField("Or type your own: any emoji or a letter", text: $customAvatar)
+                        TextField(SXCopy.text("Or type your own: any emoji or a letter", "También puedes escribir un emoji o una letra"), text: $customAvatar)
                             .font(Theme.Typography.body)
                             .frame(maxWidth: 600)
                             .onChange(of: customAvatar) { _ in
@@ -361,30 +361,30 @@ struct ProfileEditorView: View {
                     if draft.isOwner {
                         // The owner IS the main account; offering "its own account" here once
                         // pointed sign-in at an empty token slot and signed out every device.
-                        Text("The main profile. It uses your Stremio account's own watch history, like before profiles existed.")
+                        Text(SXCopy.text("The main profile. It uses your Stremio account's own watch history, like before profiles existed.", "El perfil principal utiliza el historial de reproducción de tu cuenta de Stremio."))
                             .font(Theme.Typography.label)
                             .foregroundStyle(Theme.Palette.textTertiary)
                     } else {
-                        row("Account") {
-                            Button("Shared account") { draft.usesOwnAccount = false }
+                        row(SXCopy.text("Account", "Cuenta")) {
+                            Button(SXCopy.text("Shared account", "Cuenta compartida")) { draft.usesOwnAccount = false }
                                 .buttonStyle(ChipButtonStyle(selected: !draft.usesOwnAccount))
-                            Button("Its own account") { draft.usesOwnAccount = true }
+                            Button(SXCopy.text("Its own account", "Cuenta propia")) { draft.usesOwnAccount = true }
                                 .buttonStyle(ChipButtonStyle(selected: draft.usesOwnAccount))
                         }
                         if draft.usesOwnAccount {
-                            Text(draft.email.map { "Signed in as \($0)" }
-                                 ?? "You'll be asked to sign in when this profile is first opened.")
+                            Text(draft.email.map { (SXCopy.spanish ? "Sesión iniciada como \($0)" : "Signed in as \($0)") }
+                                 ?? SXCopy.text("You'll be asked to sign in when this profile is first opened.", "Se te pedirá que inicies sesión al abrir este perfil por primera vez."))
                                 .font(Theme.Typography.label)
                                 .foregroundStyle(Theme.Palette.textTertiary)
                         } else {
-                            Text("Keeps its own watch history, synced through your Stremio account to your other devices.")
+                            Text(SXCopy.text("Keeps its own watch history, synced through your Stremio account to your other devices.", "Conserva su propio historial de reproducción y lo sincroniza con tus dispositivos a través de Stremio."))
                                 .font(Theme.Typography.label)
                                 .foregroundStyle(Theme.Palette.textTertiary)
                         }
                     }
 
                     row("PIN") {
-                        SecureField(draft.hasPin ? "PIN set. Enter a new one to change it" : "4 digits, empty for none",
+                        SecureField(draft.hasPin ? SXCopy.text("PIN set. Enter a new one to change it", "PIN configurado. Introduce otro para cambiarlo") : SXCopy.text("4 digits, empty for none", "4 dígitos. Déjalo vacío si no quieres PIN"),
                                     text: $pinText)
                             .font(Theme.Typography.body)
                             .numberPadKeyboard()
@@ -393,19 +393,19 @@ struct ProfileEditorView: View {
                                 pinText = String(pinText.filter(\.isNumber).prefix(4))
                             }
                         if draft.hasPin {
-                            Button("Remove PIN") { draft.pin = nil; pinText = "" }
+                            Button(SXCopy.text("Remove PIN", "Quitar PIN")) { draft.pin = nil; pinText = "" }
                                 .buttonStyle(ChipButtonStyle(selected: false))
                         }
                     }
 
                     HStack(spacing: Theme.Space.md) {
-                        Button("Save") { save() }
+                        Button(SXCopy.text("Save", "Guardar")) { save() }
                             .buttonStyle(PrimaryActionStyle())
                             .disabled(!canSave)
-                        Button("Cancel") { dismiss() }
+                        Button(SXCopy.text("Cancel", "Cancelar")) { dismiss() }
                             .buttonStyle(ChipButtonStyle(selected: false))
                         if !isNew && store.profiles.count > 1 {
-                            Button("Delete Profile", role: .destructive) { confirmDelete = true }
+                            Button(SXCopy.text("Delete Profile", "Eliminar perfil"), role: .destructive) { confirmDelete = true }
                                 .buttonStyle(ChipButtonStyle(selected: false))
                         }
                     }
@@ -420,9 +420,9 @@ struct ProfileEditorView: View {
 
             if isLocked { lockedPanel }
         }
-        .confirmationDialog("Delete \(original.name)? Its settings and sign-in are removed.",
+        .confirmationDialog((SXCopy.spanish ? "¿Eliminar el perfil de \(original.name)? Se borrarán sus ajustes y su sesión." : "Delete \(original.name)? Its settings and sign-in are removed."),
                             isPresented: $confirmDelete, titleVisibility: .visible) {
-            Button("Delete", role: .destructive) {
+            Button(SXCopy.text("Delete", "Eliminar"), role: .destructive) {
                 store.remove(original)
                 dismiss()
             }
@@ -437,13 +437,13 @@ struct ProfileEditorView: View {
             VStack(spacing: Theme.Space.lg) {
                 Image(systemName: "lock.fill")
                     .font(.system(size: 48)).foregroundStyle(Theme.Palette.accent)
-                Text("\(original.name) can only be edited from that profile")
+                Text((SXCopy.spanish ? "Solo puedes editar el perfil de \(original.name) desde ese mismo perfil" : "\(original.name) can only be edited from that profile"))
                     .font(Theme.Typography.sectionTitle).foregroundStyle(Theme.Palette.textPrimary)
                     .multilineTextAlignment(.center)
-                Text("Switch to \(original.name) first (Settings, Profiles, Switch Profile), then edit its settings.")
+                Text((SXCopy.spanish ? "Primero cambia al perfil de \(original.name) en Ajustes, Perfiles, Cambiar de perfil. Después podrás editar sus ajustes." : "Switch to \(original.name) first (Settings, Profiles, Switch Profile), then edit its settings."))
                     .font(Theme.Typography.body).foregroundStyle(Theme.Palette.textSecondary)
                     .multilineTextAlignment(.center).frame(maxWidth: 640)
-                Button("OK") { dismiss() }.buttonStyle(PrimaryActionStyle())
+                Button(SXCopy.text("OK", "Aceptar")) { dismiss() }.buttonStyle(PrimaryActionStyle())
             }
             .padding(Theme.Space.xxl)
             .background(Theme.Palette.surface1,
@@ -494,7 +494,7 @@ private struct ProfileAccentPicker: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: Theme.Space.sm) {
-            Text("Accent").font(Theme.Typography.cardTitle).foregroundStyle(Theme.Palette.textPrimary)
+            Text(SXCopy.text("Accent", "Color de resaltado")).font(Theme.Typography.cardTitle).foregroundStyle(Theme.Palette.textPrimary)
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: Theme.Space.md) {
                     ForEach(ThemeManager.accents) { opt in
@@ -521,11 +521,11 @@ private struct ProfileBackgroundPicker: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: Theme.Space.sm) {
-            Text("Background").font(Theme.Typography.cardTitle).foregroundStyle(Theme.Palette.textPrimary)
+            Text(SXCopy.text("Background", "Fondo")).font(Theme.Typography.cardTitle).foregroundStyle(Theme.Palette.textPrimary)
             HStack(spacing: Theme.Space.sm) {
-                Button("Warm") { oled = false }
+                Button(SXCopy.text("Warm", "Cálido")) { oled = false }
                     .buttonStyle(ChipButtonStyle(selected: !oled))
-                Button("OLED Black") { oled = true }
+                Button(SXCopy.text("OLED Black", "Negro OLED")) { oled = true }
                     .buttonStyle(ChipButtonStyle(selected: oled))
             }
         }
